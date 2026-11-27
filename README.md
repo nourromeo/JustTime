@@ -1,0 +1,8 @@
+# JustTime — The Art of Time
+An immersive analog clock with cinematic scenes, world time, a design studio and a 3D experience.
+
+## Run locally
+Frontend: `cd frontend && npm install && npm run dev` (Node 22+).
+Backend: install .NET 10 SDK, start PostgreSQL with `docker compose up -d`, then `dotnet run --project backend/JustTime.Api`. The API listens on http://localhost:5080. Frontend works independently; sharing requires the API. Set `VITE_API_URL` for deployment.
+
+See [project vision](docs/PROJECT.md) and [agent instructions](AGENTS.md). No paid services required locally. Hosting is not configured.
