@@ -78,8 +78,8 @@ export default function Particles() {
       const dt=previous?Math.min((ms-previous)/1000,.05):0; previous=ms;
       if(!motion.matches) elapsed+=dt;
       material.uniforms.uTime.value=elapsed;
-      camera.position.x=Math.sin(elapsed*.035)*2.5;
-      camera.position.y=Math.sin(elapsed*.022)*1.2;
+      camera.position.x=Math.sin(elapsed*.0525)*2.5;
+      camera.position.y=Math.sin(elapsed*.033)*1.2;
       if(!motion.matches && elapsed>=nextMeteor){start=elapsed;sx=(Math.random()-.5)*12;sy=5+Math.random()*3;nextMeteor=elapsed+12+Math.random()*18;}
       const age=elapsed-start;
       meteor.visible=!motion.matches&&age>=0&&age<1.6;
