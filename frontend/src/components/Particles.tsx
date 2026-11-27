@@ -30,14 +30,20 @@ export default function Particles() {
     geometry.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1));
     const material = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 } },
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uViewportWidth: { value: 1 } },
       vertexShader: `
         attribute float aSize; attribute float aPhase; attribute float aBrightness;
-        uniform float uTime; uniform float uPixelRatio;
+        uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
         varying float vLight; varying float vPhase;
         void main() {
           vec4 p = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * p;
+          // Continuous leftward drift in CSS pixels, with depth-dependent speed.
+          float speed = mix(2.0, 1.0, clamp((-p.z - 5.0) / 95.0, 0.0, 1.0));
+          float span = max(2.0 + 24.0 / uViewportWidth, 150.0 * projectionMatrix[0][0] / gl_Position.w);
+          float x = gl_Position.x / gl_Position.w;
+          x = mod(x + span * 0.5 - uTime * speed * 2.0 / uViewportWidth, span) - span * 0.5;
+          gl_Position.x = x * gl_Position.w;
           gl_PointSize = clamp(aSize * (0.65 + 12.0 / max(5.0, -p.z)), 0.8, 6.0) * uPixelRatio;
           vLight = aBrightness * (0.86 + 0.14 * sin(uTime * (0.5 + aBrightness) + aPhase));
           vPhase = aPhase;
@@ -69,6 +75,7 @@ export default function Particles() {
       camera.updateProjectionMatrix();
       const ratio = Math.min(devicePixelRatio,2);
       renderer.setPixelRatio(ratio); material.uniforms.uPixelRatio.value=ratio;
+      material.uniforms.uViewportWidth.value=Math.max(1,el.clientWidth);
       renderer.setSize(el.clientWidth,el.clientHeight);
       if(motion.matches) renderer.render(scene,camera);
     };
@@ -78,8 +85,6 @@ export default function Particles() {
       const dt=previous?Math.min((ms-previous)/1000,.05):0; previous=ms;
       if(!motion.matches) elapsed+=dt;
       material.uniforms.uTime.value=elapsed;
-      camera.position.x=Math.sin(elapsed*.0525)*2.5;
-      camera.position.y=Math.sin(elapsed*.033)*1.2;
       if(!motion.matches && elapsed>=nextMeteor){start=elapsed;sx=(Math.random()-.5)*12;sy=5+Math.random()*3;nextMeteor=elapsed+12+Math.random()*18;}
       const age=elapsed-start;
       meteor.visible=!motion.matches&&age>=0&&age<1.6;
