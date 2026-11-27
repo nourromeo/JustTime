@@ -44,7 +44,7 @@ export default function Particles() {
           float x = gl_Position.x / gl_Position.w;
           x = mod(x + span * 0.5 - uTime * speed * 2.0 / uViewportWidth, span) - span * 0.5;
           gl_Position.x = x * gl_Position.w;
-          gl_PointSize = clamp(aSize * (0.65 + 12.0 / max(5.0, -p.z)), 0.8, 6.0) * uPixelRatio;
+          gl_PointSize = clamp(aSize * (0.65 + 12.0 / max(5.0, -p.z)), 0.8, 6.0) * 1.5 * uPixelRatio;
           vLight = aBrightness * (0.86 + 0.14 * sin(uTime * (0.5 + aBrightness) + aPhase));
           vPhase = aPhase;
         }`,
