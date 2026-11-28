@@ -93,12 +93,9 @@ export default function Particles() {
         meteorGeometry.attributes.position.needsUpdate=true;
         meteorMaterial.opacity=Math.min(1,age*8)*Math.max(0,1-age/1.6);
       }
-      const stage=el.closest('.stage') as HTMLElement|null;
-      const x=Number(stage?.style.getPropertyValue('--lens-x')||0),y=Number(stage?.style.getPropertyValue('--lens-y')||0);
-      camera.position.set(x*1.35,-y*.9,0);
       renderer.render(scene,camera);
     };
-    const configure=()=>{previous=0;renderer.setAnimationLoop(motion.matches?null:animate);if(motion.matches){camera.position.set(0,0,0);meteor.visible=false;renderer.render(scene,camera);}};
+    const configure=()=>{previous=0;renderer.setAnimationLoop(motion.matches?null:animate);if(motion.matches){meteor.visible=false;renderer.render(scene,camera);}};
     resize();configure();motion.addEventListener('change',configure);
     return ()=>{motion.removeEventListener('change',configure);observer.disconnect();renderer.setAnimationLoop(null);geometry.dispose();material.dispose();meteorGeometry.dispose();meteorMaterial.dispose();renderer.dispose();renderer.domElement.remove();};
   }, []);
