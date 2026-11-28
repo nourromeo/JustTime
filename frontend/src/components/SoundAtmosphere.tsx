@@ -1,30 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-type Session={ctx:AudioContext;source:AudioBufferSourceNode;meter:AnalyserNode;timer:number};
-export default function SoundAtmosphere(){
- const [sound,setSound]=useState('off');const [error,setError]=useState('');const audio=useRef<Session|null>(null);
- function stop(){const a=audio.current;audio.current=null;if(a){window.clearTimeout(a.timer);try{a.source.stop()}catch{}void a.ctx.close().catch(()=>{})}}
- useEffect(()=>()=>{const a=audio.current;if(a){window.clearTimeout(a.timer);void a.ctx.close().catch(()=>{})}},[]);
- function start(kind:string){stop();setSound(kind);setError('');if(kind==='off')return;
- let ctx:AudioContext|undefined;
- try{
- const Ctor=window.AudioContext||(window as unknown as {webkitAudioContext:typeof AudioContext}).webkitAudioContext;
- ctx=new Ctor();const context=ctx;const resumed=context.resume();
- const seconds=24;const length=context.sampleRate*seconds;const buffer=context.createBuffer(1,length,context.sampleRate);const data=buffer.getChannelData(0);
- let slow=0,fast=0,peak=0;for(let i=0;i<length;i++){const w=Math.random()*2-1;slow=.995*slow+.005*w;fast=.94*fast+.06*w;const t=i/context.sampleRate;let x=w;
- if(kind==='rain')x=.65*w+.35*fast;
- if(kind==='brown')x=slow;
- if(kind==='wind')x=(fast*.35+slow*2)*(.65+.25*Math.sin(2*Math.PI*t/8));
- if(kind==='ocean')x=(fast*.6+slow*2)*(.6+.35*Math.sin(2*Math.PI*t/12));
- if(kind==='space')x=slow*.8+.015*Math.sin(2*Math.PI*55*t)+.01*Math.sin(2*Math.PI*82.5*t);
- data[i]=x;peak=Math.max(peak,Math.abs(x));}
- const scale=.75/Math.max(peak,.001);const fade=Math.floor(context.sampleRate*.08);for(let i=0;i<length;i++)data[i]*=scale*Math.min(1,i/fade,(length-1-i)/fade);
- const source=context.createBufferSource();source.buffer=buffer;source.loop=true;
- const gain=context.createGain();gain.gain.value=.65;const meter=context.createAnalyser();meter.fftSize=1024;
- source.connect(gain);gain.connect(meter);meter.connect(context.destination);source.start();
- const session:Session={ctx:context,source,meter,timer:0};audio.current=session;
- let attempts=0;const check=()=>{if(audio.current!==session)return;const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);const rms=Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length);if(context.state==='running'&&rms>.0005){setError('');return}if(++attempts<5){session.timer=window.setTimeout(check,600);return}setError(context.state!=='running'?'Audio engine did not start. Select Off and try again.':'No audio signal detected. Select Off and try again.');};session.timer=window.setTimeout(check,600);
- void resumed.catch(()=>{if(audio.current===session){stop();setSound('off');setError('Audio could not start. Select a sound again.')}});
- }catch{if(ctx&&audio.current?.ctx!==ctx)void ctx.close().catch(()=>{});stop();setSound('off');setError('Audio unavailable in this browser.')}
- }
- return <><label>Sound <select value={sound} onChange={e=>start(e.target.value)}>{[['off','Off'],['rain','Rain'],['ocean','Ocean'],['wind','Wind'],['white','White noise'],['brown','Brown noise'],['space','Space']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>{error&&<span role="alert">{error}</span>}</>;
-}
+function makeSound(kind:string){const rate=22050,n=rate*24;const bytes=new ArrayBuffer(44+n*2),v=new DataView(bytes);const tag=(p:number,s:string)=>{for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))};tag(0,'RIFF');v.setUint32(4,36+n*2,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,n*2,true);const samples=new Float32Array(n);let slow=0,fast=0,peak=0;for(let i=0;i<n;i++){const w=Math.random()*2-1,t=i/rate;slow=.995*slow+.005*w;fast=.94*fast+.06*w;let x=w;if(kind==='rain')x=.65*w+.35*fast;if(kind==='brown')x=slow;if(kind==='wind')x=(fast*.35+slow*2)*(.65+.25*Math.sin(2*Math.PI*t/8));if(kind==='ocean')x=(fast*.6+slow*2)*(.6+.35*Math.sin(2*Math.PI*t/12));if(kind==='space')x=slow*.8+.015*Math.sin(2*Math.PI*55*t)+.01*Math.sin(2*Math.PI*82.5*t);samples[i]=x;peak=Math.max(peak,Math.abs(x))}for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(samples[i]/Math.max(peak,.001)*24000*Math.min(1,i/400,(n-1-i)/400)),true);return URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))}
+export default function SoundAtmosphere(){const [sound,setSound]=useState('off');const [status,setStatus]=useState('');const player=useRef<HTMLAudioElement>(null);const url=useRef('');const generation=useRef(0);const timer=useRef(0);
+useEffect(()=>()=>{window.clearTimeout(timer.current);if(url.current)URL.revokeObjectURL(url.current)},[]);
+function select(kind:string){const a=player.current;if(!a)return;const id=++generation.current;window.clearTimeout(timer.current);a.pause();a.removeAttribute('src');a.load();if(url.current)URL.revokeObjectURL(url.current);url.current='';setSound(kind);setStatus('');if(kind==='off')return;try{url.current=makeSound(kind);a.src=url.current;a.muted=false;setStatus('Starting audio…');timer.current=window.setTimeout(()=>{if(generation.current===id)setStatus(a.paused||a.currentTime===0?'Audio did not start. Select Off and retry.':'Playing')},3000);void a.play().then(()=>{if(generation.current===id)setStatus('Playing')}).catch(e=>{if(generation.current===id){window.clearTimeout(timer.current);setStatus('Playback failed: '+(e instanceof Error?e.name:'unknown error'))}})}catch{setStatus('Could not generate audio')}}
+return <><audio ref={player} loop playsInline preload="none" onError={()=>{if(url.current)setStatus('Audio decoding failed')}}/><label>Sound <select value={sound} onChange={e=>select(e.target.value)}>{[['off','Off'],['rain','Rain'],['ocean','Ocean'],['wind','Wind'],['white','White noise'],['brown','Brown noise'],['space','Space']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><span role="status">{status}</span></>}
