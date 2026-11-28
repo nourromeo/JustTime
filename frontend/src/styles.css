@@ -14,7 +14,7 @@
 /* Journey editorial layout */
 .journey{width:min(100%,660px);gap:14px}
 .journey-event{display:grid;grid-template-columns:minmax(0, .72fr) minmax(0,1fr);gap:24px;min-height:180px;align-items:center;text-align:left}
-.journey-event img{width:100%;height:auto;aspect-ratio:4/5;max-height:210px;object-fit:contain;object-position:center;border-radius:8px;filter:saturate(.85);background:#ffffff08}
+.journey-event img{width:100%;height:auto;aspect-ratio:4/5;max-height:210px;object-fit:contain;object-position:center;border-radius:8px;filter:saturate(.85);background:transparent}
 .journey-event-text-only{grid-template-columns:1fr;text-align:center}
 .journey-year{font-size:clamp(42px,6vw,64px);line-height:1;font-weight:400}
 .journey-category{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#d5b482;margin-top:8px}
@@ -25,3 +25,20 @@
 .journey-progress>div{height:100%;background:#d5b482}
 .journey-license{flex-basis:100%;text-align:center;opacity:.65;font-size:9px;line-height:1.4}
 @media(max-width:600px){.journey-event{grid-template-columns:1fr;gap:12px;text-align:center;min-height:0}.journey-event img{width:min(100%,240px);height:clamp(90px,18svh,150px);aspect-ratio:auto;justify-self:center}.journey-year{font-size:42px}.journey-copy p{font-size:13px}.journey-stage .clock{width:min(28svh,55vw,260px)}}
+
+/* Compact Journey desktop composition; allow natural scrolling for long events. */
+@media(min-width:601px){
+.journey-stage{gap:clamp(8px,1.6svh,16px);padding:clamp(60px,9svh,76px) 20px 44px}
+.journey-stage .center{gap:clamp(6px,1.2svh,12px)}
+.journey-stage .clock{width:min(31svh,60vw,300px)}
+.journey-stage footer{bottom:12px}
+.journey{width:min(100%,620px);padding-top:12px;gap:9px}
+.journey-event{gap:20px;min-height:0}
+.journey-event img{max-height:clamp(100px,24svh,190px)}
+.journey-year{font-size:clamp(40px,7svh,58px)}
+.journey-category{margin-top:5px}
+.journey-copy p{margin-top:6px;line-height:1.45}
+.journey-source{margin-top:8px}
+.journey-controls{row-gap:3px}
+.journey-controls button{padding:3px 12px}
+}
