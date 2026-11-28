@@ -32,9 +32,9 @@
 .journey-stage .center{gap:clamp(6px,1.2svh,12px)}
 .journey-stage .clock{width:min(40svh,65vw,360px)}
 .journey-stage footer{bottom:12px}
-.journey{width:min(100%,520px);padding-top:12px;gap:9px}
-.journey-event{grid-template-columns:100px minmax(0,1fr);gap:18px;min-height:0}
-.journey-event img{max-height:110px;aspect-ratio:auto;height:110px}
+.journey{width:min(100%,550px);padding-top:12px;gap:9px}
+.journey-event{grid-template-columns:130px minmax(0,1fr);gap:18px;min-height:0}
+.journey-event img{max-height:140px;aspect-ratio:auto;height:140px}
 .journey-year{font-size:32px}
 .journey-category{margin-top:5px}
 .journey-copy p{margin-top:6px;line-height:1.45}
