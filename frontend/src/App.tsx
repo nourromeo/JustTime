@@ -1,6 +1,6 @@
 import {useEffect,useState,type CSSProperties} from 'react';import Journey from './components/Journey';import Clock from './components/Clock';import Particles from './components/Particles';import Weather from './components/Weather';import LivingArt from './components/LivingArt';
 const atmosphereScenes=['auto','dusk','ocean','dawn','space','mono'] as const;const artScenes=['silk','aurora','fluid'] as const;const scenes=[...atmosphereScenes,...artScenes];const faces=['classic','full','minimal'] as const;
-const designs=[['classic','Classic'],['classic-gold','Classic Gold'],['modern-glow','Modern Glow'],['roman','Roman'],['garden','Garden'],['constellation','Constellation'],['slim','Slim'],['skeuomorphic','Skeuomorphic'],['aurora','Aurora'],['glass','Glass'],['premium','Premium'],['elegant','Elegant'],['futuristic','Futuristic']] as const;
+const designs=[['classic','Classic'],['modern-glow','Modern Glow'],['roman','Roman'],['slim','Slim'],['skeuomorphic','Skeuomorphic'],['aurora','Aurora'],['premium','Premium'],['futuristic','Futuristic']] as const;
 const cities=[['Local time',Intl.DateTimeFormat().resolvedOptions().timeZone],['Stockholm','Europe/Stockholm'],['Tokyo','Asia/Tokyo'],['Mecca','Asia/Riyadh'],['New York','America/New_York'],['London','Europe/London']];
 const ignoreWeather=()=>{};const api=import.meta.env.VITE_API_URL||'http://localhost:5080';
 function validZone(z:string){try{new Intl.DateTimeFormat('en',{timeZone:z});return true}catch{return false}}
