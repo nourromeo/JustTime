@@ -10,3 +10,7 @@ See [project vision](docs/PROJECT.md) and [agent instructions](AGENTS.md). No pa
 ## Journey history content
 
 The optional Journey experience reads static approved history files from `frontend/public/history/`. Rebuild them with `dotnet run --project tools/Journey.ContentBuilder`; see the tool [README](tools/Journey.ContentBuilder/README.md) for source, licence and validation details.
+
+## Timepieces content
+
+The Timepieces editorial dataset is collected offline with `dotnet run --project tools/Timepieces.ContentBuilder`. Approved records and the validation report live in `frontend/public/timepieces/`; candidates remain under the tool's `data/candidates/` directory.

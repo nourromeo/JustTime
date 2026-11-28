@@ -20,3 +20,7 @@ Store candidates separately from approved records. Keep stable source IDs, title
 2. Review and expand the library toward 500 approved entries.
 3. Build the Timepieces UI with automatic discovery and chronological exploration.
 4. Test frontend/backend builds, responsive layout, minute synchronization and accessibility.
+
+## Collection checkpoint
+
+The offline collector at `tools/Timepieces.ContentBuilder` exports only verified records with a source URL, image URL, image-rights field and attribution. Its current approved checkpoint is intentionally below the 500 editorial target: source APIs rate-limited the batch and Smithsonian Open Access was not queried because it requires an owner API key. The checked-in `frontend/public/timepieces/validation-report.json` is the authoritative count, category breakdown and gap report. Continue collection in bounded batches; do not pad categories with unverified or inferred records.
