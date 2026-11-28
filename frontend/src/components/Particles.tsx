@@ -60,15 +60,34 @@ export default function Particles() {
         }`
     });
     scene.add(new THREE.Points(geometry, material));
-    const meteorGeometry = new THREE.BufferGeometry();
-    const trail = new Float32Array(24 * 3);
-    const colors = new Float32Array(24 * 3);
-    for (let i=0;i<24;i++) { const f=Math.pow(1-i/23,2); colors.set([f,f*.87,f*.68],i*3); }
-    meteorGeometry.setAttribute('position',new THREE.BufferAttribute(trail,3));
-    meteorGeometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-    const meteorMaterial = new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
-    const meteor = new THREE.Line(meteorGeometry,meteorMaterial);
-    meteor.frustumCulled=false; scene.add(meteor);
+    const random=(min:number,max:number)=>min+Math.random()*(max-min);
+    // Screen-space trails maintain natural proportions across aspect ratios.
+    const meteors=Array.from({length:2},()=>{
+      const geometry=new THREE.BufferGeometry();
+      const trail=new Float32Array(24*3), colors=new Float32Array(24*3);
+      geometry.setAttribute('position',new THREE.BufferAttribute(trail,3));
+      geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      const material=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+      const line=new THREE.Line(geometry,material);
+      line.frustumCulled=false;line.visible=false;scene.add(line);
+      const headMaterial=new THREE.PointsMaterial({size:0.035,color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+      const headGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3));
+      const head=new THREE.Points(headGeometry,headMaterial);head.frustumCulled=false;head.visible=false;scene.add(head);
+      return {geometry,trail,colors,material,line,head,headGeometry,headMaterial,start:-100,duration:1,x:0,y:0,vx:0,vy:0,light:1,tail:.2};
+    });
+    function spawn(m:typeof meteors[number],start:number){
+      const kind=Math.random(), rare=kind>=.98, bright=kind>=.75;
+      const angle=random(0,Math.PI*2),speed=random(0.65,1.8);
+      m.start=start;m.duration=rare?random(.85,1.5):random(.3,1.2);
+      m.x=random(-.85,.85);m.y=random(-.8,.85);
+      m.vx=Math.cos(angle)*speed;m.vy=Math.sin(angle)*speed;
+      m.light=rare?1:bright?random(.65,.95):random(.18,.48);
+      m.tail=rare?.45:bright?random(.18,.32):random(.08,.2);
+      const tint=Math.random(),color=new THREE.Color(tint<.12?0xcbdfff:tint>.94?0xffe0b0:0xffffff);
+      for(let i=0;i<24;i++){const f=Math.pow(1-i/23,2);m.colors.set([color.r*f,color.g*f,color.b*f],i*3);}
+      m.geometry.attributes.color.needsUpdate=true;
+      m.headMaterial.color.copy(color);m.headMaterial.size=rare?.075:bright?.045:.025;
+    }
     el.appendChild(renderer.domElement);
     const resize = () => {
       camera.aspect = el.clientWidth / Math.max(1,el.clientHeight);
@@ -80,24 +99,42 @@ export default function Particles() {
       if(motion.matches) renderer.render(scene,camera);
     };
     const observer = new ResizeObserver(resize); observer.observe(el);
-    let elapsed=0, previous=0, nextMeteor=9, start=-100, sx=0, sy=0;
+    let elapsed=0, previous=0, nextMeteor=random(8,35);
+    // Seasonal enhancement is artistic, not a live astronomical prediction.
+    function interval(){
+      const d=new Date(),md=(d.getUTCMonth()+1)*100+d.getUTCDate();
+      const shower=(md>=810&&md<=814)||(md>=1212&&md<=1215)||(md>=103&&md<=105)||(md>=1116&&md<=1118)||(md>=1020&&md<=1022);
+      return Math.max(4,-Math.log(Math.max(.000001,1-Math.random()))*(shower?20:45));
+    }
     const animate=(ms:number)=>{
-      const dt=previous?Math.min((ms-previous)/1000,.05):0; previous=ms;
-      if(!motion.matches) elapsed+=dt;
+      const dt=previous?Math.min((ms-previous)/1000,.05):0;previous=ms;
+      if(!motion.matches)elapsed+=dt;
       material.uniforms.uTime.value=elapsed;
-      if(!motion.matches && elapsed>=nextMeteor){start=elapsed;sx=(Math.random()-.5)*12;sy=5+Math.random()*3;nextMeteor=elapsed+12+Math.random()*18;}
-      const age=elapsed-start;
-      meteor.visible=!motion.matches&&age>=0&&age<1.6;
-      if(meteor.visible){
-        for(let i=0;i<24;i++){const t=age-i*.018;trail.set([sx+t*10,sy-t*6,-18],i*3);}
-        meteorGeometry.attributes.position.needsUpdate=true;
-        meteorMaterial.opacity=Math.min(1,age*8)*Math.max(0,1-age/1.6);
+      if(!motion.matches&&elapsed>=nextMeteor){
+        spawn(meteors[0],elapsed);
+        if(Math.random()<.12)spawn(meteors[1],elapsed+random(.25,.9));
+        nextMeteor=elapsed+interval();
+      }
+      const halfHeight=18*Math.tan(Math.PI/6),halfWidth=halfHeight*camera.aspect;
+      for(const m of meteors){
+        const age=elapsed-m.start;
+        m.line.visible=m.head.visible=!motion.matches&&age>=0&&age<m.duration;
+        if(!m.line.visible)continue;
+        for(let i=0;i<24;i++){
+          const t=Math.max(0,age-i/23*m.tail);
+          m.trail.set([m.x*halfWidth+t*m.vx*halfHeight,m.y*halfHeight+t*m.vy*halfHeight,-18],i*3);
+        }
+        m.geometry.attributes.position.needsUpdate=true;
+        const fade=Math.min(1,age/.07)*Math.min(1,(m.duration-age)/.18)*m.light;
+        m.material.opacity=fade;
+        m.headMaterial.opacity=fade;
+        const p=m.headGeometry.attributes.position;p.setXYZ(0,m.trail[0],m.trail[1],-18);p.needsUpdate=true;
       }
       renderer.render(scene,camera);
     };
-    const configure=()=>{previous=0;renderer.setAnimationLoop(motion.matches?null:animate);if(motion.matches){meteor.visible=false;renderer.render(scene,camera);}};
+    const configure=()=>{previous=0;renderer.setAnimationLoop(motion.matches?null:animate);if(motion.matches){for(const m of meteors){m.line.visible=m.head.visible=false;}renderer.render(scene,camera);}};
     resize();configure();motion.addEventListener('change',configure);
-    return ()=>{motion.removeEventListener('change',configure);observer.disconnect();renderer.setAnimationLoop(null);geometry.dispose();material.dispose();meteorGeometry.dispose();meteorMaterial.dispose();renderer.dispose();renderer.domElement.remove();};
+    return ()=>{motion.removeEventListener('change',configure);observer.disconnect();renderer.setAnimationLoop(null);geometry.dispose();material.dispose();for(const m of meteors){m.geometry.dispose();m.material.dispose();m.headGeometry.dispose();m.headMaterial.dispose();}renderer.dispose();renderer.domElement.remove();};
   }, []);
   return <div className="particles" ref={host} aria-hidden="true"/>;
 }
