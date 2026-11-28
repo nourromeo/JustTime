@@ -30,15 +30,17 @@
 @media(min-width:601px){
 .journey-stage{gap:clamp(8px,1.6svh,16px);padding:clamp(60px,9svh,76px) 20px 44px}
 .journey-stage .center{gap:clamp(6px,1.2svh,12px)}
-.journey-stage .clock{width:min(31svh,60vw,300px)}
+.journey-stage .clock{width:min(40svh,65vw,360px)}
 .journey-stage footer{bottom:12px}
-.journey{width:min(100%,620px);padding-top:12px;gap:9px}
-.journey-event{gap:20px;min-height:0}
-.journey-event img{max-height:clamp(100px,24svh,190px)}
-.journey-year{font-size:clamp(40px,7svh,58px)}
+.journey{width:min(100%,520px);padding-top:12px;gap:9px}
+.journey-event{grid-template-columns:100px minmax(0,1fr);gap:18px;min-height:0}
+.journey-event img{max-height:110px;aspect-ratio:auto;height:110px}
+.journey-year{font-size:32px}
 .journey-category{margin-top:5px}
 .journey-copy p{margin-top:6px;line-height:1.45}
 .journey-source{margin-top:8px}
 .journey-controls{row-gap:3px}
 .journey-controls button{padding:3px 12px}
 }
+
+@media(min-width:601px){.journey-event-text-only{grid-template-columns:1fr}}
