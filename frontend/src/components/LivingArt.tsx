@@ -1,0 +1,2 @@
+import type {CSSProperties} from 'react';
+export default function LivingArt({scene}:{scene:string}){return <div className={'living-art art-'+scene} aria-hidden="true">{Array.from({length:5},(_,i)=><span key={i} style={{'--i':i} as CSSProperties}/>)}</div>}
