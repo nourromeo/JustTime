@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 type Article={title?:string;normalizedtitle?:string;thumbnail?:{source:string};content_urls?:{desktop?:{page:string}}};
-type HistoricalEvent={year:number;text?:string;title?:string;imageUrl?:string;sourceUrl?:string;sourceName?:string;license?:string;pages?:Article[]};
+type HistoricalEvent={year:number;text?:string;title?:string;category?:string;region?:string;imageUrl?:string;sourceUrl?:string;sourceName?:string;license?:string;pages?:Article[]};
 const cache=new Map<string,HistoricalEvent[]>();
 export default function Journey({now,zone,silent}:{now:Date;zone:string;silent:boolean}){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -22,9 +22,10 @@ export default function Journey({now,zone,silent}:{now:Date;zone:string;silent:b
  const event=events[index%Math.max(1,count)];const article=event?.pages?.find(p=>p.thumbnail)||event?.pages?.[0];
  const [failedImage,setFailedImage]=useState('');const image=event?.imageUrl||article?.thumbnail?.source;
  return <section className="journey" aria-label="On this day"><div className="journey-kicker">ON THIS DAY</div>
- {event?<><article className="journey-event" key={key+'-'+index}>
+ {event?<><article className={"journey-event"+(image&&image!==failedImage?"":" journey-event-text-only")} key={key+'-'+index}>
  {image&&image!==failedImage&&<img src={image} alt="" onError={()=>setFailedImage(image)}/>}
- <div className="journey-copy"><div className="journey-year">{event.year<0?Math.abs(event.year)+' BC':event.year}</div><p>{event.title||event.text}</p></div></article>
- <div className={'journey-controls'+(silent?' journey-controls-hidden':'')}><button aria-label="Previous event" onClick={()=>setIndex(i=>(i+count-1)%count)}>‹</button><span>{String(index+1).padStart(2,'0')} / {String(count).padStart(2,'0')}</span><button aria-label="Next event" onClick={()=>setIndex(i=>(i+1)%count)}>›</button>{(event.sourceUrl||article?.content_urls?.desktop?.page)&&<a href={event.sourceUrl||article?.content_urls?.desktop?.page} target="_blank" rel="noreferrer">{event.sourceName||'Source'}</a>}<span className="journey-license">{event.license||'Attribution at source'}</span></div></>:<div className="journey-empty">{error?<><p>Historical events are unavailable.</p><button onClick={()=>setRetry(i=>i+1)}>Try again</button></>:<p>Discovering the past…</p>}</div>}
+ <div className="journey-copy"><div className="journey-year">{event.year<0?Math.abs(event.year)+' BC':event.year}</div>{event.category&&<div className="journey-category">{event.category.replace(/[-_]/g," ")}{event.region&&event.region!=="Global"?" · "+event.region:""}</div>}{event.text&&event.title&&event.text!==event.title?<><h2>{event.title}</h2><p>{event.text}</p></>:<p>{event.title||event.text}</p>}{(event.sourceUrl||article?.content_urls?.desktop?.page)&&<a className="journey-source" href={event.sourceUrl||article?.content_urls?.desktop?.page} target="_blank" rel="noreferrer">Source · {event.sourceName||"Original article"}</a>}</div></article>
+ <div className="journey-progress" aria-hidden="true"><div style={{width:`${(now.getSeconds()+now.getMilliseconds()/1000)/60*100}%`}}/></div>
+ <div className={'journey-controls'+(silent?' journey-controls-hidden':'')}><button aria-label="Previous event" onClick={()=>setIndex(i=>(i+count-1)%count)}>‹</button><span>{String(index+1).padStart(2,'0')} / {String(count).padStart(2,'0')}</span><button aria-label="Next event" onClick={()=>setIndex(i=>(i+1)%count)}>›</button><span className="journey-license" title={event.license||"Attribution at source"}>{event.license||'Attribution at source'}</span></div></>:<div className="journey-empty">{error?<><p>Historical events are unavailable.</p><button onClick={()=>setRetry(i=>i+1)}>Try again</button></>:<p>Discovering the past…</p>}</div>}
  </section>
 }
