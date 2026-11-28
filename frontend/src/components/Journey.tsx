@@ -18,7 +18,7 @@ export default function Journey({now,zone,silent}:{now:Date;zone:string;silent:b
  }catch{if(!controller.signal.aborted)setError(true)}}void load();return()=>controller.abort();
  },[key,retry]);
  const events=data.key===key?data.events:[],count=events.length;
- useEffect(()=>{if(count<2)return;const timer=window.setInterval(()=>setIndex(i=>(i+1)%count),60000);return()=>window.clearInterval(timer)},[key,count,index]);
+ useEffect(()=>{if(count<2)return;let timer:number;let lastMinute=Math.floor(Date.now()/60000);const sync=()=>{const currentMinute=Math.floor(Date.now()/60000);const elapsed=currentMinute-lastMinute;lastMinute=currentMinute;if(elapsed>0)setIndex(i=>(i+elapsed)%count);window.clearTimeout(timer);timer=window.setTimeout(sync,60000-Date.now()%60000);};timer=window.setTimeout(sync,60000-Date.now()%60000);document.addEventListener('visibilitychange',sync);return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',sync)}},[key,count]);
  const event=events[index%Math.max(1,count)];const article=event?.pages?.find(p=>p.thumbnail)||event?.pages?.[0];
  const [failedImage,setFailedImage]=useState('');const image=event?.imageUrl||article?.thumbnail?.source;
  return <section className="journey" aria-label="On this day"><div className="journey-kicker">ON THIS DAY</div>
