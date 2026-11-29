@@ -1,14 +1,17 @@
 import { useEffect, useRef } from "react";
+import type { ClockDesign } from "../clockDesigns";
 export default function Clock({
   zone,
   face,
   pulseEnabled = false,
   design = "classic",
+  now,
 }: {
   zone: string;
   face: string;
   pulseEnabled?: boolean;
-  design?: string;
+  design?: ClockDesign;
+  now?: Date;
 }) {
   const hands = useRef<SVGGElement>(null);
   const minutePulse = useRef<SVGGElement>(null);
@@ -21,12 +24,11 @@ export default function Clock({
       second: "numeric",
       hourCycle: "h23",
     });
-    let frame = 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let previousMinute: number | null = null;
     let sweepStart = -Infinity;
     const tick = () => {
-      const d = new Date();
+      const d = now ?? new Date();
       const p = Object.fromEntries(
         fmt.formatToParts(d).map((x) => [x.type, x.value]),
       );
@@ -73,18 +75,10 @@ export default function Clock({
         ),
       );
     };
-    const loop = () => {
-      tick();
-      frame = requestAnimationFrame(loop);
-    };
     tick();
-    const timer = reduced ? window.setInterval(tick, 1000) : 0;
-    if (!reduced) loop();
     return () => {
-      cancelAnimationFrame(frame);
-      clearInterval(timer);
     };
-  }, [zone, pulseEnabled]);
+  }, [zone, pulseEnabled, now]);
   const garden = design === "garden",
     constellation = design === "constellation",
     slim = design === "slim",

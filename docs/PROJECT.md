@@ -13,5 +13,7 @@ React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles; ASP.NET
 
 Journey content is prebuilt by `tools/Journey.ContentBuilder` and served from the frontend's static `public/history` folder. It has no runtime content API or AI dependency.
 
+The frontend has one shared live-time source. The reusable SVG Clock consumes that source, while the Studio's public design list is maintained in `frontend/src/clockDesigns.ts`; legacy URL design values remain supported without being surfaced in the Studio.
+
 ## Acceptance
 Responsive layout, accurate time zone conversion including DST, smooth hands, reduced-motion support, working scene and dial selection, share links, no required external services for basic clock. Validate persistence and builds before release.

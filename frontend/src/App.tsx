@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { clockDesigns, isClockDesign, type ClockDesign } from "./clockDesigns";
 import Journey from "./components/Journey";
 import Clock from "./components/Clock";
 import Particles from "./components/Particles";
 import Weather from "./components/Weather";
 import LivingArt from "./components/LivingArt";
+import { useTime } from "./hooks/useTime";
 const atmosphereScenes = [
   "auto",
   "dusk",
@@ -15,16 +17,6 @@ const atmosphereScenes = [
 const artScenes = ["silk", "aurora", "fluid"] as const;
 const scenes = [...atmosphereScenes, ...artScenes];
 const faces = ["classic", "full", "minimal"] as const;
-const designs = [
-  ["classic", "Classic"],
-  ["modern-glow", "Modern Glow"],
-  ["roman", "Roman"],
-  ["slim", "Slim"],
-  ["skeuomorphic", "Skeuomorphic"],
-  ["aurora", "Aurora"],
-  ["premium", "Premium"],
-  ["futuristic", "Futuristic"],
-] as const;
 const cities = [
   ["Local time", Intl.DateTimeFormat().resolvedOptions().timeZone],
   ["Stockholm", "Europe/Stockholm"],
@@ -165,13 +157,13 @@ export default function App() {
   const [face, setFace] = useState<string>(
     faces.find((x) => x === q.get("face")) || "classic",
   );
-  const [clockDesign, setClockDesign] = useState<string>(() => {
+  const [clockDesign, setClockDesign] = useState<ClockDesign>(() => {
     let v = q.get("clock");
     if (!v)
       try {
         v = localStorage.getItem("justtime.clock");
       } catch {}
-    return designs.find((d) => d[0] === v)?.[0] || "classic";
+    return isClockDesign(v) ? v : "classic";
   });
   const wallpaper = q.get("mode") === "wallpaper";
   const [page, setPage] = useState<"clock" | "journey">(
@@ -181,7 +173,7 @@ export default function App() {
   const [stars, setStars] = useState(() =>
     q.has("stars") ? q.get("stars") !== "0" : true,
   );
-  const [now, setNow] = useState(new Date());
+  const now = useTime();
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [pulseEnabled, setPulseEnabled] = useState(() =>
@@ -234,10 +226,6 @@ export default function App() {
       events.forEach((e) => window.removeEventListener(e, wake));
     };
   }, [studio]);
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("design");
     if (!id) return;
@@ -361,6 +349,7 @@ export default function App() {
             face={face}
             design={clockDesign}
             pulseEnabled={pulseEnabled}
+            now={now}
           />
           <div className="date">
             {now.toLocaleDateString("en-GB", {
@@ -441,6 +430,7 @@ export default function App() {
           face={face}
           design={clockDesign}
           pulseEnabled={pulseEnabled}
+          now={now}
         />
         <div className="date">
           {now.toLocaleDateString("en-GB", {
@@ -500,7 +490,7 @@ export default function App() {
               <h3>Appearance</h3>
               <label>Clock Design</label>
               <div className="studio-faces">
-                {designs.map(([id, name]) => (
+                {clockDesigns.map(([id, name]) => (
                   <button
                     key={id}
                     aria-pressed={clockDesign === id}
