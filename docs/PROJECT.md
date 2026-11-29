@@ -7,7 +7,6 @@ A playful, non-commercial exploration of time as visual art. No digital clock on
 - Studio: select scene and dial, share via URL; optional persistent share ID via API.
 - Experience: subtle 3D particle field behind the same clock.
 - Journey: a restrained, accessible "on this day" collection that follows the selected IANA time zone. Approved static history entries are generated offline from attributed reusable sources; candidates remain separate for editorial review.
-- Timepieces: a deterministic, chronological Journey-style sequence of verified timekeeping history, served from a static approved dataset and sharing the live clock, atmosphere, controls and accessibility conventions.
 
 ## Architecture
 React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles; ASP.NET Core minimal API; PostgreSQL for shared designs. Open-Meteo is a future optional enhancement for actual weather and sunrise/sunset (not implemented). No account system initially. Use local time by default; automatic scenes use approximate clock-hour bands, not astronomical data.
