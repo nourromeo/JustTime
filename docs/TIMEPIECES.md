@@ -1,11 +1,12 @@
 # Timepieces
 
-Approved direction: the live analog clock remains in its existing position, with the selected dial and atmosphere unchanged. Timepieces explores timekeeping through artifacts, design and engineering.
+Approved direction: Timepieces is the third independent experience. It presents a verified artifact image with the shared live SVG clock treatment, while Clock and Journey retain their existing layouts.
 
 ## Experience
-- Automatic discovery: advance one artifact at each real minute boundary.
-- Timeline: manually explore chronological periods, with previous/next navigation and category filters. Manual exploration pauses automatic discovery until resumed.
-- Reuse the restrained Journey visual language, stable content viewport and accessible source/licence controls. Do not change the clock layout.
+- Automatic discovery: advance one eligible artifact at each real minute boundary.
+- Previous/next navigation pauses automatic discovery until resumed.
+- Exclude known rear-view, mechanism, illustration, audio, diagram, map and multi-object assets conservatively at runtime.
+- Reuse shared time, selected IANA zone, Silent Mode, source/licence controls and the reusable SVG Clock.
 
 ## Content target
 500 unique approved entries: Origins 50, Evolution 100, Icons 150, Mechanics 75, Style 125. These are editorial targets, not permission to fabricate or accept weak records. Categories may overlap; assign one primary category per artifact.
