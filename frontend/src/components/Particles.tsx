@@ -24,9 +24,16 @@ export default function Particles() {
       positions[i * 3] = (Math.random() - 0.5) * 150;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 100;
       positions[i * 3 + 2] = -5 - Math.random() * 95;
-      sizes[i] = 0.7 + Math.pow(Math.random(), 5) * 2.8;
+      // Three visual tiers; sizes are expressed in CSS pixels.
+      const tier = Math.random();
+      const variation = Math.random();
+      sizes[i] = tier < 0.7
+        ? 0.5 + variation * 0.5
+        : tier < 0.95
+          ? 1.0 + variation * 0.8
+          : 2.0 + variation;
       phases[i] = Math.random() * 6.283;
-      brightness[i] = 0.25 + Math.random() * 0.75;
+      brightness[i] = tier < 0.7 ? 0.35 + Math.random() * 0.35 : tier < 0.95 ? 0.65 + Math.random() * 0.25 : 0.9 + Math.random() * 0.1;
     }
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
@@ -47,7 +54,7 @@ export default function Particles() {
       vertexShader: `
         attribute float aSize; attribute float aPhase; attribute float aBrightness;
         uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
-        varying float vLight; varying float vPhase;
+        varying float vLight; varying float vPhase; varying float vGlow;
         void main() {
           vec4 p = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * p;
@@ -57,16 +64,18 @@ export default function Particles() {
           float x = gl_Position.x / gl_Position.w;
           x = mod(x + span * 0.5 - uTime * speed * 2.0 / uViewportWidth, span) - span * 0.5;
           gl_Position.x = x * gl_Position.w;
-          gl_PointSize = clamp(aSize * (0.65 + 12.0 / max(5.0, -p.z)), 0.8, 6.0) * 1.5 * uPixelRatio;
+          vGlow = step(2.0, aSize);
+          // Allow room for the soft edge around the visible stellar core.
+          gl_PointSize = aSize * (2.4 + vGlow * 0.6) * uPixelRatio;
           vLight = aBrightness * (0.86 + 0.14 * sin(uTime * (0.5 + aBrightness) + aPhase));
           vPhase = aPhase;
         }`,
       fragmentShader: `
-        varying float vLight; varying float vPhase;
+        varying float vLight; varying float vPhase; varying float vGlow;
         void main() {
           float r = length(gl_PointCoord - vec2(0.5)) * 2.0;
           float core = exp(-r*r*9.0);
-          float halo = exp(-r*r*3.0) * 0.22;
+          float halo = exp(-r*r*3.0) * 0.18 * vGlow;
           float alpha = (core + halo) * (1.0 - smoothstep(0.7,1.0,r)) * vLight;
           vec3 color = mix(vec3(0.66,0.79,1.0), vec3(1.0,0.89,0.73), sin(vPhase)*0.5+0.5);
           gl_FragColor = vec4(color, alpha);
