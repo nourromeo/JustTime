@@ -20,6 +20,7 @@ export default function Particles() {
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
     const brightness = new Float32Array(count);
+    const twinkle = new Float32Array(count * 2);
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 150;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 100;
@@ -27,17 +28,21 @@ export default function Particles() {
       // Three visual tiers; sizes are expressed in CSS pixels.
       const tier = Math.random();
       const variation = Math.random();
-      sizes[i] = tier < 0.7
-        ? 0.5 + variation * 0.5
-        : tier < 0.95
-          ? 1.0 + variation * 0.8
-          : 2.0 + variation;
+      sizes[i] = tier < 0.78
+        ? 0.55 + variation * 0.5
+        : tier < 0.97
+          ? 1.05 + variation * 0.75
+          : 1.9 + variation * 0.7;
       phases[i] = Math.random() * 6.283;
-      brightness[i] = tier < 0.7 ? 0.35 + Math.random() * 0.35 : tier < 0.95 ? 0.65 + Math.random() * 0.25 : 0.9 + Math.random() * 0.1;
+      brightness[i] = tier < 0.78 ? 0.28 + Math.random() * 0.42 : tier < 0.97 ? 0.58 + Math.random() * 0.3 : 0.85 + Math.random() * 0.15;
+      // Only a minority scintillate; independent amplitudes and frequencies.
+      twinkle[i * 2] = Math.random() < 0.24 ? 0.04 + Math.random() * 0.08 : 0;
+      twinkle[i * 2 + 1] = 0.35 + Math.random() * 0.85;
     }
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
     geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    geometry.setAttribute("aTwinkle", new THREE.BufferAttribute(twinkle, 2));
     geometry.setAttribute(
       "aBrightness",
       new THREE.BufferAttribute(brightness, 1),
@@ -53,21 +58,22 @@ export default function Particles() {
       },
       vertexShader: `
         attribute float aSize; attribute float aPhase; attribute float aBrightness;
+        attribute vec2 aTwinkle;
         uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
         varying float vLight; varying float vPhase; varying float vGlow;
         void main() {
           vec4 p = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * p;
           // Continuous leftward drift in CSS pixels, with depth-dependent speed.
-          float speed = mix(2.0, 1.0, clamp((-p.z - 5.0) / 95.0, 0.0, 1.0));
+          float speed = mix(0.65, 0.35, clamp((-p.z - 5.0) / 95.0, 0.0, 1.0));
           float span = max(2.0 + 24.0 / uViewportWidth, 150.0 * projectionMatrix[0][0] / gl_Position.w);
           float x = gl_Position.x / gl_Position.w;
           x = mod(x + span * 0.5 - uTime * speed * 2.0 / uViewportWidth, span) - span * 0.5;
           gl_Position.x = x * gl_Position.w;
-          vGlow = step(2.0, aSize);
+          vGlow = smoothstep(1.9, 2.6, aSize);
           // Allow room for the soft edge around the visible stellar core.
-          gl_PointSize = aSize * (2.4 + vGlow * 0.6) * uPixelRatio;
-          vLight = aBrightness * (0.86 + 0.14 * sin(uTime * (0.5 + aBrightness) + aPhase));
+          gl_PointSize = aSize * (2.4 + vGlow * 0.3) * uPixelRatio;
+          vLight = aBrightness * (1.0 - aTwinkle.x * (0.5 + 0.5 * sin(uTime * aTwinkle.y + aPhase)));
           vPhase = aPhase;
         }`,
       fragmentShader: `
@@ -75,7 +81,7 @@ export default function Particles() {
         void main() {
           float r = length(gl_PointCoord - vec2(0.5)) * 2.0;
           float core = exp(-r*r*9.0);
-          float halo = exp(-r*r*3.0) * 0.18 * vGlow;
+          float halo = exp(-r*r*3.0) * 0.09 * vGlow;
           float alpha = (core + halo) * (1.0 - smoothstep(0.7,1.0,r)) * vLight;
           vec3 color = mix(vec3(0.66,0.79,1.0), vec3(1.0,0.89,0.73), sin(vPhase)*0.5+0.5);
           gl_FragColor = vec4(color, alpha);
