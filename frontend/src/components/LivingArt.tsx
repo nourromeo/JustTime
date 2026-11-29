@@ -1,6 +1,6 @@
-import {useEffect,useRef} from 'react';
-import * as THREE from 'three';
-const fragment=`
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+const fragment = `
 uniform float t;uniform vec2 res;uniform vec3 tint;uniform int mode;
 varying vec2 v;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -12,4 +12,73 @@ else if(mode==1){for(int i=0;i<4;i++){float k=float(i);float ridge=.12+.12*sin(p
 else{vec2 q=p*3.;vec2 warp=vec2(fb(q+time),fb(q+vec2(4.,2.)-time));float f=fb(q+warp*3.);float vein=pow(.5+.5*sin(f*24.+warp.x*4.),9.);float pool=smoothstep(.25,.75,f);c=mix(tint*.16,mix(tint,vec3(.12,.45,.65),.4),pool)*.65+vein*vec3(.8,.58,.29)*.55;a=.75;}
 float vign=1.-.55*smoothstep(.25,1.2,length(p));gl_FragColor=vec4(clamp(c*vign,0.,1.),clamp(a*vign,0.,.85));}
 `;
-export default function LivingArt({scene}:{scene:string}){const ref=useRef<HTMLDivElement>(null);useEffect(()=>{const el=ref.current;if(!el)return;let renderer:THREE.WebGLRenderer;try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,premultipliedAlpha:false})}catch{return}renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));el.appendChild(renderer.domElement);const world=new THREE.Scene(),camera=new THREE.Camera();const uniforms={t:{value:0},res:{value:new THREE.Vector2(1,1)},tint:{value:new THREE.Color('#8066aa')},mode:{value:scene==='silk'?0:scene==='aurora'?1:2}};const material=new THREE.ShaderMaterial({uniforms,transparent:true,depthTest:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fragment});const geo=new THREE.PlaneGeometry(2,2);world.add(new THREE.Mesh(geo,material));const resize=()=>{const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);renderer.setSize(w,h);uniforms.res.value.set(w,h)};resize();const ro=new ResizeObserver(resize);ro.observe(el);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let frame=0,last=0;const start=performance.now();function draw(now:number){if(now-last>32||!last){last=now;uniforms.t.value=reduced?0:(now-start)/1000;const color=getComputedStyle(el!).getPropertyValue('--glow').trim();if(color)uniforms.tint.value.setStyle(color);renderer.render(world,camera)}frame=requestAnimationFrame(draw)}frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);ro.disconnect();geo.dispose();material.dispose();renderer.dispose();renderer.domElement.remove()}},[scene]);return <div ref={ref} className="living-art" aria-hidden="true"/>}
+export default function LivingArt({ scene }: { scene: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: false,
+        premultipliedAlpha: false,
+      });
+    } catch {
+      return;
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    el.appendChild(renderer.domElement);
+    const world = new THREE.Scene(),
+      camera = new THREE.Camera();
+    const uniforms = {
+      t: { value: 0 },
+      res: { value: new THREE.Vector2(1, 1) },
+      tint: { value: new THREE.Color("#8066aa") },
+      mode: { value: scene === "silk" ? 0 : scene === "aurora" ? 1 : 2 },
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      vertexShader:
+        "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+      fragmentShader: fragment,
+    });
+    const geo = new THREE.PlaneGeometry(2, 2);
+    world.add(new THREE.Mesh(geo, material));
+    const resize = () => {
+      const w = Math.max(1, el.clientWidth),
+        h = Math.max(1, el.clientHeight);
+      renderer.setSize(w, h);
+      uniforms.res.value.set(w, h);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0,
+      last = 0;
+    const start = performance.now();
+    function draw(now: number) {
+      if (now - last > 32 || !last) {
+        last = now;
+        uniforms.t.value = reduced ? 0 : (now - start) / 1000;
+        const color = getComputedStyle(el!).getPropertyValue("--glow").trim();
+        if (color) uniforms.tint.value.setStyle(color);
+        renderer.render(world, camera);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      geo.dispose();
+      material.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [scene]);
+  return <div ref={ref} className="living-art" aria-hidden="true" />;
+}

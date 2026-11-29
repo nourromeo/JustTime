@@ -1,15 +1,19 @@
-import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
 
 export default function Particles() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch { return; }
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    } catch {
+      return;
+    }
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, 1, .1, 150);
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 150);
     const geometry = new THREE.BufferGeometry();
     const count = 1800;
     const positions = new Float32Array(count * 3);
@@ -17,20 +21,29 @@ export default function Particles() {
     const phases = new Float32Array(count);
     const brightness = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - .5) * 150;
-      positions[i * 3 + 1] = (Math.random() - .5) * 100;
+      positions[i * 3] = (Math.random() - 0.5) * 150;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 100;
       positions[i * 3 + 2] = -5 - Math.random() * 95;
-      sizes[i] = .7 + Math.pow(Math.random(), 5) * 2.8;
+      sizes[i] = 0.7 + Math.pow(Math.random(), 5) * 2.8;
       phases[i] = Math.random() * 6.283;
-      brightness[i] = .25 + Math.random() * .75;
+      brightness[i] = 0.25 + Math.random() * 0.75;
     }
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-    geometry.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1));
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    geometry.setAttribute(
+      "aBrightness",
+      new THREE.BufferAttribute(brightness, 1),
+    );
     const material = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uViewportWidth: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: 1 },
+        uViewportWidth: { value: 1 },
+      },
       vertexShader: `
         attribute float aSize; attribute float aPhase; attribute float aBrightness;
         uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
@@ -57,84 +70,191 @@ export default function Particles() {
           float alpha = (core + halo) * (1.0 - smoothstep(0.7,1.0,r)) * vLight;
           vec3 color = mix(vec3(0.66,0.79,1.0), vec3(1.0,0.89,0.73), sin(vPhase)*0.5+0.5);
           gl_FragColor = vec4(color, alpha);
-        }`
+        }`,
     });
     scene.add(new THREE.Points(geometry, material));
-    const random=(min:number,max:number)=>min+Math.random()*(max-min);
+    const random = (min: number, max: number) =>
+      min + Math.random() * (max - min);
     // Screen-space trails maintain natural proportions across aspect ratios.
-    const meteors=Array.from({length:2},()=>{
-      const geometry=new THREE.BufferGeometry();
-      const trail=new Float32Array(24*3), colors=new Float32Array(24*3);
-      geometry.setAttribute('position',new THREE.BufferAttribute(trail,3));
-      geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-      const material=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
-      const line=new THREE.Line(geometry,material);
-      line.frustumCulled=false;line.visible=false;scene.add(line);
-      const headMaterial=new THREE.PointsMaterial({size:0.035,color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
-      const headGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3));
-      const head=new THREE.Points(headGeometry,headMaterial);head.frustumCulled=false;head.visible=false;scene.add(head);
-      return {geometry,trail,colors,material,line,head,headGeometry,headMaterial,start:-100,duration:1,x:0,y:0,vx:0,vy:0,light:1,tail:.2};
+    const meteors = Array.from({ length: 2 }, () => {
+      const geometry = new THREE.BufferGeometry();
+      const trail = new Float32Array(24 * 3),
+        colors = new Float32Array(24 * 3);
+      geometry.setAttribute("position", new THREE.BufferAttribute(trail, 3));
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      const material = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(geometry, material);
+      line.frustumCulled = false;
+      line.visible = false;
+      scene.add(line);
+      const headMaterial = new THREE.PointsMaterial({
+        size: 0.035,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const headGeometry = new THREE.BufferGeometry().setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(3), 3),
+      );
+      const head = new THREE.Points(headGeometry, headMaterial);
+      head.frustumCulled = false;
+      head.visible = false;
+      scene.add(head);
+      return {
+        geometry,
+        trail,
+        colors,
+        material,
+        line,
+        head,
+        headGeometry,
+        headMaterial,
+        start: -100,
+        duration: 1,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        light: 1,
+        tail: 0.2,
+      };
     });
-    function spawn(m:typeof meteors[number],start:number){
-      const kind=Math.random(), rare=kind>=.98, bright=kind>=.75;
-      const angle=random(0,Math.PI*2),speed=random(0.65,1.8);
-      m.start=start;m.duration=rare?random(.85,1.5):random(.3,1.2);
-      m.x=random(-.85,.85);m.y=random(-.8,.85);
-      m.vx=Math.cos(angle)*speed;m.vy=Math.sin(angle)*speed;
-      m.light=rare?1:bright?random(.65,.95):random(.18,.48);
-      m.tail=rare?.45:bright?random(.18,.32):random(.08,.2);
-      const tint=Math.random(),color=new THREE.Color(tint<.12?0xcbdfff:tint>.94?0xffe0b0:0xffffff);
-      for(let i=0;i<24;i++){const f=Math.pow(1-i/23,2);m.colors.set([color.r*f,color.g*f,color.b*f],i*3);}
-      m.geometry.attributes.color.needsUpdate=true;
-      m.headMaterial.color.copy(color);m.headMaterial.size=rare?.075:bright?.045:.025;
+    function spawn(m: (typeof meteors)[number], start: number) {
+      const kind = Math.random(),
+        rare = kind >= 0.98,
+        bright = kind >= 0.75;
+      const angle = random(0, Math.PI * 2),
+        speed = random(0.65, 1.8);
+      m.start = start;
+      m.duration = rare ? random(0.85, 1.5) : random(0.3, 1.2);
+      m.x = random(-0.85, 0.85);
+      m.y = random(-0.8, 0.85);
+      m.vx = Math.cos(angle) * speed;
+      m.vy = Math.sin(angle) * speed;
+      m.light = rare ? 1 : bright ? random(0.65, 0.95) : random(0.18, 0.48);
+      m.tail = rare ? 0.45 : bright ? random(0.18, 0.32) : random(0.08, 0.2);
+      const tint = Math.random(),
+        color = new THREE.Color(
+          tint < 0.12 ? 0xcbdfff : tint > 0.94 ? 0xffe0b0 : 0xffffff,
+        );
+      for (let i = 0; i < 24; i++) {
+        const f = Math.pow(1 - i / 23, 2);
+        m.colors.set([color.r * f, color.g * f, color.b * f], i * 3);
+      }
+      m.geometry.attributes.color.needsUpdate = true;
+      m.headMaterial.color.copy(color);
+      m.headMaterial.size = rare ? 0.075 : bright ? 0.045 : 0.025;
     }
     el.appendChild(renderer.domElement);
     const resize = () => {
-      camera.aspect = el.clientWidth / Math.max(1,el.clientHeight);
+      camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
       camera.updateProjectionMatrix();
-      const ratio = Math.min(devicePixelRatio,2);
-      renderer.setPixelRatio(ratio); material.uniforms.uPixelRatio.value=ratio;
-      material.uniforms.uViewportWidth.value=Math.max(1,el.clientWidth);
-      renderer.setSize(el.clientWidth,el.clientHeight);
-      if(motion.matches) renderer.render(scene,camera);
+      const ratio = Math.min(devicePixelRatio, 2);
+      renderer.setPixelRatio(ratio);
+      material.uniforms.uPixelRatio.value = ratio;
+      material.uniforms.uViewportWidth.value = Math.max(1, el.clientWidth);
+      renderer.setSize(el.clientWidth, el.clientHeight);
+      if (motion.matches) renderer.render(scene, camera);
     };
-    const observer = new ResizeObserver(resize); observer.observe(el);
-    let elapsed=0, previous=0, nextMeteor=random(8,35);
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+    let elapsed = 0,
+      previous = 0,
+      nextMeteor = random(8, 35);
     // Seasonal enhancement is artistic, not a live astronomical prediction.
-    function interval(){
-      const d=new Date(),md=(d.getUTCMonth()+1)*100+d.getUTCDate();
-      const shower=(md>=810&&md<=814)||(md>=1212&&md<=1215)||(md>=103&&md<=105)||(md>=1116&&md<=1118)||(md>=1020&&md<=1022);
-      return Math.max(4,-Math.log(Math.max(.000001,1-Math.random()))*(shower?20:45));
+    function interval() {
+      const d = new Date(),
+        md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+      const shower =
+        (md >= 810 && md <= 814) ||
+        (md >= 1212 && md <= 1215) ||
+        (md >= 103 && md <= 105) ||
+        (md >= 1116 && md <= 1118) ||
+        (md >= 1020 && md <= 1022);
+      return Math.max(
+        4,
+        -Math.log(Math.max(0.000001, 1 - Math.random())) * (shower ? 20 : 45),
+      );
     }
-    const animate=(ms:number)=>{
-      const dt=previous?Math.min((ms-previous)/1000,.05):0;previous=ms;
-      if(!motion.matches)elapsed+=dt;
-      material.uniforms.uTime.value=elapsed;
-      if(!motion.matches&&elapsed>=nextMeteor){
-        spawn(meteors[0],elapsed);
-        if(Math.random()<.12)spawn(meteors[1],elapsed+random(.25,.9));
-        nextMeteor=elapsed+interval();
+    const animate = (ms: number) => {
+      const dt = previous ? Math.min((ms - previous) / 1000, 0.05) : 0;
+      previous = ms;
+      if (!motion.matches) elapsed += dt;
+      material.uniforms.uTime.value = elapsed;
+      if (!motion.matches && elapsed >= nextMeteor) {
+        spawn(meteors[0], elapsed);
+        if (Math.random() < 0.12)
+          spawn(meteors[1], elapsed + random(0.25, 0.9));
+        nextMeteor = elapsed + interval();
       }
-      const halfHeight=18*Math.tan(Math.PI/6),halfWidth=halfHeight*camera.aspect;
-      for(const m of meteors){
-        const age=elapsed-m.start;
-        m.line.visible=m.head.visible=!motion.matches&&age>=0&&age<m.duration;
-        if(!m.line.visible)continue;
-        for(let i=0;i<24;i++){
-          const t=Math.max(0,age-i/23*m.tail);
-          m.trail.set([m.x*halfWidth+t*m.vx*halfHeight,m.y*halfHeight+t*m.vy*halfHeight,-18],i*3);
+      const halfHeight = 18 * Math.tan(Math.PI / 6),
+        halfWidth = halfHeight * camera.aspect;
+      for (const m of meteors) {
+        const age = elapsed - m.start;
+        m.line.visible = m.head.visible =
+          !motion.matches && age >= 0 && age < m.duration;
+        if (!m.line.visible) continue;
+        for (let i = 0; i < 24; i++) {
+          const t = Math.max(0, age - (i / 23) * m.tail);
+          m.trail.set(
+            [
+              m.x * halfWidth + t * m.vx * halfHeight,
+              m.y * halfHeight + t * m.vy * halfHeight,
+              -18,
+            ],
+            i * 3,
+          );
         }
-        m.geometry.attributes.position.needsUpdate=true;
-        const fade=Math.min(1,age/.07)*Math.min(1,(m.duration-age)/.18)*m.light;
-        m.material.opacity=fade;
-        m.headMaterial.opacity=fade;
-        const p=m.headGeometry.attributes.position;p.setXYZ(0,m.trail[0],m.trail[1],-18);p.needsUpdate=true;
+        m.geometry.attributes.position.needsUpdate = true;
+        const fade =
+          Math.min(1, age / 0.07) *
+          Math.min(1, (m.duration - age) / 0.18) *
+          m.light;
+        m.material.opacity = fade;
+        m.headMaterial.opacity = fade;
+        const p = m.headGeometry.attributes.position;
+        p.setXYZ(0, m.trail[0], m.trail[1], -18);
+        p.needsUpdate = true;
       }
-      renderer.render(scene,camera);
+      renderer.render(scene, camera);
     };
-    const configure=()=>{previous=0;renderer.setAnimationLoop(motion.matches?null:animate);if(motion.matches){for(const m of meteors){m.line.visible=m.head.visible=false;}renderer.render(scene,camera);}};
-    resize();configure();motion.addEventListener('change',configure);
-    return ()=>{motion.removeEventListener('change',configure);observer.disconnect();renderer.setAnimationLoop(null);geometry.dispose();material.dispose();for(const m of meteors){m.geometry.dispose();m.material.dispose();m.headGeometry.dispose();m.headMaterial.dispose();}renderer.dispose();renderer.domElement.remove();};
+    const configure = () => {
+      previous = 0;
+      renderer.setAnimationLoop(motion.matches ? null : animate);
+      if (motion.matches) {
+        for (const m of meteors) {
+          m.line.visible = m.head.visible = false;
+        }
+        renderer.render(scene, camera);
+      }
+    };
+    resize();
+    configure();
+    motion.addEventListener("change", configure);
+    return () => {
+      motion.removeEventListener("change", configure);
+      observer.disconnect();
+      renderer.setAnimationLoop(null);
+      geometry.dispose();
+      material.dispose();
+      for (const m of meteors) {
+        m.geometry.dispose();
+        m.material.dispose();
+        m.headGeometry.dispose();
+        m.headMaterial.dispose();
+      }
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
   }, []);
-  return <div className="particles" ref={host} aria-hidden="true"/>;
+  return <div className="particles" ref={host} aria-hidden="true" />;
 }
