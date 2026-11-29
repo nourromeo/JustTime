@@ -1,8 +1,16 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { apiUrl as api, artScenes, atmosphereScenes, cities, faces, scenes, solarLocations, validZone } from "./appConfig";
+import {
+  apiUrl as api,
+  artScenes,
+  atmosphereScenes,
+  cities,
+  faces,
+  scenes,
+  solarLocations,
+  validZone,
+} from "./appConfig";
 import { clockDesigns, isClockDesign, type ClockDesign } from "./clockDesigns";
 import Journey from "./components/Journey";
-import Timepieces from "./components/Timepieces";
 import Clock from "./components/Clock";
 import Particles from "./components/Particles";
 import Weather from "./components/Weather";
@@ -133,8 +141,8 @@ export default function App() {
     return isClockDesign(v) ? v : "classic";
   });
   const wallpaper = q.get("mode") === "wallpaper";
-  const [page, setPage] = useState<"clock" | "journey" | "timepieces">(
-    q.get("view") === "journey" ? "journey" : q.get("view") === "timepieces" ? "timepieces" : "clock",
+  const [page, setPage] = useState<"clock" | "journey">(
+    q.get("view") === "journey" ? "journey" : "clock",
   );
   const [studio, setStudio] = useState(false);
   const [stars, setStars] = useState(() =>
@@ -365,7 +373,6 @@ export default function App() {
           >
             Journey
           </button>
-          <button aria-pressed={page === "timepieces"} onClick={() => { setPage("timepieces"); setStudio(false); }}>Timepieces</button>
           <button
             className="studio-toggle"
             aria-label="Open Studio"
@@ -412,7 +419,6 @@ export default function App() {
       {page === "journey" && (
         <Journey now={now} zone={zone} silent={silent && !studio} />
       )}
-      {page === "timepieces" && <Timepieces now={now} silent={silent && !studio} />}
       {studio && (
         <>
           <button
