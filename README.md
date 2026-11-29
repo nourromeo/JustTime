@@ -10,7 +10,3 @@ See [project vision](docs/PROJECT.md) and [agent instructions](AGENTS.md). No pa
 ## Journey history content
 
 The optional Journey experience reads static approved history files from `frontend/public/history/`. Rebuild them with `dotnet run --project tools/Journey.ContentBuilder`; see the tool [README](tools/Journey.ContentBuilder/README.md) for source, licence and validation details.
-
-## Timepieces content
-
-Timepieces is a chronological, Journey-style history of timekeeping. Its public approved dataset is `frontend/public/timepieces/evolution.json`; the evolution contract and selection rules are in `docs/TIMEPIECES-EVOLUTION-PLAN.md`. The older collector output remains candidate material only.
