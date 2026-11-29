@@ -16,5 +16,7 @@ Journey content is prebuilt by `tools/Journey.ContentBuilder` and served from th
 
 The frontend has one shared live-time source. The reusable SVG Clock consumes that source, while the Studio's public design list is maintained in `frontend/src/clockDesigns.ts`; legacy URL design values remain supported without being surfaced in the Studio.
 
+Shared runtime configuration—scenes, faces, city/IANA-zone presets, solar-location metadata and the API base URL—lives in `frontend/src/appConfig.ts`. Visual constants that define an individual SVG clock design remain co-located with that design.
+
 ## Acceptance
 Responsive layout, accurate time zone conversion including DST, smooth hands, reduced-motion support, working scene and dial selection, share links, no required external services for basic clock. Validate persistence and builds before release.
