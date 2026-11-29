@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Clock from "./Clock";
-import * as THREE from "three";
 import "./Timepieces.css";
 
 type Timepiece = { id: string; title: string; date: string; maker?: string | null; region?: string | null; type?: string | null; imageUrl: string; sourceUrl: string; imageRights: string; attribution: string };
@@ -27,91 +26,62 @@ function solarVector(now: Date) {
   const dec = Math.asin(Math.sin(e)*Math.sin(l));
   const h = (280.46061837 + 360.98564736629*d + 11.08)*rad - ra;
   const lat = 49.45*rad;
-  return new THREE.Vector3(-Math.cos(dec)*Math.sin(h), Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(h), Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(h));
+  return [-Math.cos(dec)*Math.sin(h), Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(h), Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(h)] as const;
 }
 
 function DiptychSundial({ now }: { now: Date }) {
-  const host = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<{sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; render: () => void} | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  useEffect(() => {
-    const node = host.current;
-    if (!node) return;
-    let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
-    catch { setUnavailable(true); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setClearColor(0x000000, 0);
-    node.appendChild(renderer.domElement);
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, .1, 50);
-    camera.position.set(5, 6, 8);
-    camera.lookAt(0, .8, 0);
-    const ivory = new THREE.MeshStandardMaterial({color:0xe0c79a, roughness:.72});
-    const brass = new THREE.MeshStandardMaterial({color:0xb78b43, metalness:.65, roughness:.38});
-    const ink = new THREE.MeshStandardMaterial({color:0x493622, roughness:1});
-    function box(w:number,h:number,d:number,x:number,y:number,z:number,mat:THREE.Material) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-      m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m;
-    }
-    box(3.6,.18,3.8,0,.09,0,ivory);
-    box(3.6,3.5,.18,0,1.75,-1.81,ivory);
-    for(const x of [-1.25,1.25]) box(.45,.22,.28,x,.18,-1.65,brass);
-    const floor = box(18,.12,18,0,-.08,0,new THREE.MeshStandardMaterial({color:0x382317,roughness:.95}));
-    floor.castShadow=false;
-    const canvas = document.createElement("canvas"); canvas.width=1024; canvas.height=1024;
-    const ctx=canvas.getContext("2d");
-    if(ctx){
-      ctx.fillStyle="#e0c79a";ctx.fillRect(0,0,1024,1024);
-      ctx.strokeStyle="#735331";ctx.lineWidth=4;
-      for(const inset of [32,48,70])ctx.strokeRect(inset,inset,1024-2*inset,1024-2*inset);
-      const ox=512,oy=815,lat=49.45*Math.PI/180;
-      ctx.fillStyle="#493622";ctx.font="36px Georgia";ctx.textAlign="center";
-      for(let hour=6;hour<=18;hour++){
-        const a=Math.atan2(Math.sin(lat)*Math.sin((hour-12)*Math.PI/12),Math.cos((hour-12)*Math.PI/12));
-        const dx=Math.sin(a),dy=-Math.cos(a);
-        ctx.beginPath();ctx.moveTo(ox+dx*90,oy+dy*90);ctx.lineTo(ox+dx*390,oy+dy*390);ctx.stroke();
-        ctx.fillText(String(hour>12?hour-12:hour),ox+dx*435,oy+dy*435);
-      }
-      ctx.font="25px Georgia";ctx.fillText("NÜRNBERG · 49°",512,950);
-      const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-      const dial=new THREE.Mesh(new THREE.PlaneGeometry(3.42,3.62),new THREE.MeshStandardMaterial({map:tex,roughness:.9}));
-      dial.rotation.x=-Math.PI/2;dial.position.y=.185;dial.receiveShadow=true;scene.add(dial);
-    }
-    const start=new THREE.Vector3(0,.21,1.07);
-    const end=new THREE.Vector3(0,.21+2.78*Math.tan(49.45*Math.PI/180),-1.71);
-    const direction=end.clone().sub(start);
-    const thread=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,direction.length(),12),ink);
-    thread.position.copy(start.clone().add(end).multiplyScalar(.5));
-    thread.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
-    thread.castShadow=true;scene.add(thread);
-    const ambient=new THREE.HemisphereLight(0xffe6bd,0x443329,1.1);scene.add(ambient);
-    const sun=new THREE.DirectionalLight(0xffdfad,3);
-    sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-    Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:30});
-    sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;scene.add(sun,sun.target);
-    const render=()=>renderer.render(scene,camera);
-    sceneRef.current={sun,ambient,render};
-    const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);render();};
-    const observer=new ResizeObserver(resize);observer.observe(node);resize();
-    return ()=>{observer.disconnect();sceneRef.current=null;scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m instanceof THREE.MeshStandardMaterial)m.map?.dispose();m.dispose();}}});sun.shadow.dispose();renderer.dispose();renderer.domElement.remove();};
-  },[]);
-  const daylight=solarVector(now).y>0;
-  useEffect(()=>{
-    const s=sceneRef.current;if(!s)return;
-    const v=solarVector(now);
-    // World +Z is south; solarVector.z is north.
-    s.sun.position.set(v.x*12,v.y*12,-v.z*12);
-    s.sun.intensity=v.y>0?3*Math.min(1,v.y*5):0;
-    s.ambient.intensity=v.y>0?1.1:.35;
-    s.render();
-  },[now]);
-  return <div style={{width:"min(92vw,900px)",height:"min(72vh,650px)",position:"relative"}} role="img" aria-label="Interpretive diptych sundial, calibrated to Nuremberg">
-    <div ref={host} style={{width:"100%",height:"100%"}}/>
-    <span style={{position:"absolute",bottom:8,left:0,right:0,textAlign:"center",fontSize:12,color:"#e0c79a"}}>{unavailable?"3D rendering unavailable":daylight?"Apparent solar time · Nuremberg":"Night · no solar shadow"}</span>
-  </div>;
+  const [east, up, north] = solarVector(now);
+  const day = up > 0;
+  // Affine projection of the horizontal dial: east right, north away.
+  const project = (x:number,y:number) => [450+110*x+35*y, 520-72*y] as const;
+  const foot = project(0,0);
+  const height = 2.4*Math.tan(49.45*Math.PI/180);
+  const tip = project(0,2.4);
+  const shadow = project(-height*east/Math.max(up,.001),2.4-height*north/Math.max(up,.001));
+  const top = [tip[0],tip[1]-height*85];
+  return <svg viewBox="0 0 900 650" style={{width:"min(95vw,1000px)",height:"min(76vh,700px)"}} role="img" aria-label={day?"Reconstructed diptych sundial showing apparent solar time":"Reconstructed diptych sundial at night"}>
+    <defs>
+      <radialGradient id="dip-room"><stop stopColor={day?"#75533a":"#33333e"}/><stop offset="1" stopColor="#100e10"/></radialGradient>
+      <linearGradient id="dip-ivory" x2=".8" y2="1"><stop stopColor="#f5e6bf"/><stop offset=".48" stopColor="#d6b987"/><stop offset="1" stopColor="#a08054"/></linearGradient>
+      <linearGradient id="dip-edge"><stop stopColor="#88623b"/><stop offset=".5" stopColor="#d0aa72"/><stop offset="1" stopColor="#634329"/></linearGradient>
+      <filter id="dip-grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="12"/><feColorMatrix type="saturate" values="0"/></filter>
+      <filter id="dip-drop"><feGaussianBlur stdDeviation="17"/></filter>
+      <clipPath id="dip-face"><polygon points="230,540 670,540 768,338 328,338"/></clipPath>
+    </defs>
+    <rect width="900" height="650" fill="url(#dip-room)" rx="12"/>
+    <ellipse cx="470" cy="555" rx="310" ry="48" fill="#000" opacity=".65" filter="url(#dip-drop)"/>
+    <g opacity={day?1:.72}>
+      <path d="M328 338 L328 95 Q328 78 346 78 L750 78 Q768 78 768 95 L768 338 Z" fill="url(#dip-edge)" stroke="#65472b" strokeWidth="4"/>
+      <rect x="340" y="90" width="416" height="248" rx="8" fill="url(#dip-ivory)" stroke="#795b37" strokeWidth="2"/>
+      <rect x="353" y="103" width="390" height="222" rx="5" fill="none" stroke="#87633c" strokeWidth="2"/>
+      <rect x="362" y="112" width="372" height="204" rx="4" fill="none" stroke="#87633c"/>
+      <g fill="none" stroke="#8b623c" opacity=".8">
+        {Array.from({length:5},(_,i)=><ellipse key={i} cx="548" cy="215" rx={42+i*19} ry={28+i*15}/>)}
+        {Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return <line key={i} x1={548+45*Math.cos(a)} y1={215+30*Math.sin(a)} x2={548+118*Math.cos(a)} y2={215+88*Math.sin(a)}/>;})}
+      </g>
+      <text x="548" y="139" textAnchor="middle" fill="#62462c" fontFamily="Georgia" fontSize="13" letterSpacing="3">ANNO · 1598</text>
+      <path d="M230 540 L670 540 L768 338 L768 354 L670 558 L230 558 Z" fill="url(#dip-edge)" stroke="#62452a" strokeWidth="2"/>
+      <polygon points="230,540 670,540 768,338 328,338" fill="url(#dip-ivory)" stroke="#765333" strokeWidth="3"/>
+      <polygon points="248,528 659,528 748,350 339,350" fill="none" stroke="#8b653c" strokeWidth="2"/>
+      <g clipPath="url(#dip-face)">
+        <rect x="230" y="338" width="540" height="205" filter="url(#dip-grain)" opacity=".07"/>
+        {Array.from({length:13},(_,i)=>{
+          const hour=i+6,h=(hour-12)*Math.PI/12;
+          const a=Math.atan2(Math.sin(49.45*Math.PI/180)*Math.sin(h),Math.cos(h));
+          const p=project(Math.sin(a)*.25,Math.cos(a)*.25);
+          const q=project(Math.sin(a)*1.75,Math.cos(a)*1.75);
+          const t=project(Math.sin(a)*1.94,Math.cos(a)*1.94);
+          return <g key={hour}><line x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="#755333" strokeWidth="1.5"/><text x={t[0]} y={t[1]} fill="#50361e" fontFamily="Georgia" fontSize="15" textAnchor="middle">{hour>12?hour-12:hour}</text></g>;
+        })}
+        {day && <line x1={foot[0]} y1={foot[1]} x2={shadow[0]} y2={shadow[1]} stroke="#35271a" strokeWidth="3" opacity={Math.min(.7,up*3)} strokeLinecap="round"/>}
+      </g>
+      {[380,690].map(x=><rect key={x} x={x} y="329" width="35" height="17" rx="3" fill="#a87d3d" stroke="#634721"/>)}
+      <line x1={foot[0]} y1={foot[1]} x2={top[0]} y2={top[1]} stroke="#3b2b1d" strokeWidth="2.5"/>
+      <circle cx={foot[0]} cy={foot[1]} r="4" fill="#72502c"/>
+      <circle cx={top[0]} cy={top[1]} r="4" fill="#72502c"/>
+    </g>
+    <text x="450" y="611" textAnchor="middle" fill="#d5bb94" fontFamily="Georgia" fontSize="13" letterSpacing="2">{day?"APPARENT SOLAR TIME · NÜRNBERG":"NIGHT · NO SOLAR SHADOW"}</text>
+  </svg>;
 }
 
 export default function Timepieces({ now, zone, silent }: { now: Date; zone: string; silent: boolean }) {
