@@ -1,13 +1,13 @@
 {
-  "met": 67,
+  "met": 22,
   "commons": 39,
-  "candidates": 106,
-  "approved": 106,
+  "candidates": 61,
+  "approved": 61,
   "rejected": 0,
   "categories": {
+    "Evolution": 18,
+    "Icons": 3,
     "Origins": 1,
-    "Evolution": 62,
-    "Icons": 4,
     "Style": 39
   },
   "limitation": "Smithsonian Open Access was not queried because its API requires an owner API key; no credential was requested or committed."
