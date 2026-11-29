@@ -13,4 +13,4 @@ The optional Journey experience reads static approved history files from `fronte
 
 ## Timepieces content
 
-The Timepieces editorial dataset is collected offline with `dotnet run --project tools/Timepieces.ContentBuilder`. Approved records and the validation report live in `frontend/public/timepieces/`; candidates remain under the tool's `data/candidates/` directory.
+Timepieces is a chronological, Journey-style history of timekeeping. Its public approved dataset is `frontend/public/timepieces/evolution.json`; the evolution contract and selection rules are in `docs/TIMEPIECES-EVOLUTION-PLAN.md`. The older collector output remains candidate material only.

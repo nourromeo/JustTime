@@ -422,7 +422,7 @@ export default function App() {
           </button>
         </nav>
       </header>
-      {page !== "timepieces" && <section className="center">
+      <section className="center">
         <div className="city">
           {cities.find((c) => c[1] === zone && c[0] !== "Local time")?.[0] ||
             zone.replaceAll("_", " ").split("/").pop()}
@@ -442,11 +442,11 @@ export default function App() {
             month: "long",
           })}
         </div>
-      </section>}
+      </section>
       {page === "journey" && (
         <Journey now={now} zone={zone} silent={silent && !studio} />
       )}
-      {page === "timepieces" && <Timepieces now={now} zone={zone} silent={silent && !studio} />}
+      {page === "timepieces" && <Timepieces now={now} silent={silent && !studio} />}
       {studio && (
         <>
           <button

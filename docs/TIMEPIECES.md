@@ -1,6 +1,6 @@
 # Timepieces
 
-Approved direction: Timepieces is the third independent experience. It presents a verified artifact image with the shared live SVG clock treatment, while Clock and Journey retain their existing layouts.
+Superseded by `TIMEPIECES-EVOLUTION-PLAN.md`. The active implementation uses its static `evolution.json` contract and Journey-style presentation.
 
 ## Experience
 - Automatic discovery: advance one eligible artifact at each real minute boundary.
