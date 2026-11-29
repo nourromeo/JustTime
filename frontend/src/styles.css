@@ -899,3 +899,25 @@ footer {
     justify-content: center;
   }
 }
+
+/* Clock page: anchor the dial itself, not the combined city/date stack. */
+.stage:not(.journey-stage):has(> header) > .center {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  align-items: center;
+  position: absolute;
+  inset: 0;
+  gap: 20px;
+  pointer-events: none;
+}
+.stage:not(.journey-stage):has(> header) > .center > .city {
+  align-self: end;
+}
+.stage:not(.journey-stage):has(> header) > .center > .date {
+  align-self: start;
+}
+.stage:not(.journey-stage):has(> header) > .center > .clock {
+  display: block;
+  pointer-events: auto;
+}
