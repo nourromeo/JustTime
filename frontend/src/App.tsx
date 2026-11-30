@@ -11,7 +11,7 @@ import {
 } from "./appConfig";
 import { clockDesigns, isClockDesign, type ClockDesign } from "./clockDesigns";
 import Journey from "./components/Journey";
-import Clock from "./components/Clock";
+import Clock, { type PulseKind, type PulsePreview } from "./components/Clock";
 import Particles from "./components/Particles";
 import Weather from "./components/Weather";
 import LivingArt from "./components/LivingArt";
@@ -149,6 +149,11 @@ export default function App() {
     q.has("stars") ? q.get("stars") !== "0" : true,
   );
   const now = useTime();
+  const [pulsePreview, setPulsePreview] = useState<PulsePreview>();
+  const testPulse = (kind: PulseKind) => {
+    setStudio(false);
+    setPulsePreview(previous => ({ kind, id: (previous?.id ?? 0) + 1 }));
+  };
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [pulseEnabled, setPulseEnabled] = useState(() =>
@@ -324,6 +329,7 @@ export default function App() {
             face={face}
             design={clockDesign}
             pulseEnabled={pulseEnabled}
+          preview={pulsePreview}
             now={now}
           />
           <div className="date">
@@ -405,6 +411,7 @@ export default function App() {
           face={face}
           design={clockDesign}
           pulseEnabled={pulseEnabled}
+          preview={pulsePreview}
           now={now}
         />
         <div className="date">
@@ -532,6 +539,11 @@ export default function App() {
                 />{" "}
                 Time Pulse
               </label>
+              <div className="studio-faces" aria-label="Preview Time Pulse">
+                <button onClick={() => testPulse("minute")}>1 min</button>
+                <button onClick={() => testPulse("quarter")}>15 min</button>
+                <button onClick={() => testPulse("hour")}>1 hour</button>
+              </div>
             </section>
             <section>
               <h3>Display &amp; Sharing</h3>

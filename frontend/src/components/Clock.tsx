@@ -1,84 +1,100 @@
 import { useEffect, useRef } from "react";
 import type { ClockDesign } from "../clockDesigns";
+export type PulseKind = "minute" | "quarter" | "hour" | "midnight";
+export type PulsePreview = { kind: PulseKind; id: number };
 export default function Clock({
   zone,
   face,
   pulseEnabled = false,
   design = "classic",
   now,
+  preview,
 }: {
   zone: string;
   face: string;
   pulseEnabled?: boolean;
   design?: ClockDesign;
   now?: Date;
+  preview?: PulsePreview;
 }) {
   const hands = useRef<SVGGElement>(null);
-  const minutePulse = useRef<SVGGElement>(null);
-  const hourPulse = useRef<SVGCircleElement>(null);
+  const sweep = useRef<SVGCircleElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const halo = useRef<SVGCircleElement>(null);
+  const previous = useRef<{ zone: string; minute: number } | null>(null);
+  const animations = useRef<Animation[]>([]);
+  const lastPreview = useRef<number | undefined>(undefined);
+
+  function play(kind: PulseKind) {
+    animations.current.forEach((animation) => animation.cancel());
+    animations.current = [];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
+    const run = (element: SVGCircleElement | null, frames: Keyframe[], duration: number) => {
+      if (element) animations.current.push(element.animate(frames, { duration, easing: "linear" }));
+    };
+    if (kind === "minute" || kind === "quarter") {
+      const quarter = kind === "quarter";
+      const strength = quarter ? 0.9 : 0.48;
+      const length = quarter ? 0.25 : 0.15;
+      run(sweep.current, [
+        { opacity: 0, strokeDasharray: `${length} 1`, strokeDashoffset: 0 },
+        { opacity: strength, strokeDasharray: `${length} 1`, strokeDashoffset: -0.12, offset: 0.12 },
+        { opacity: strength, strokeDasharray: `${length} 1`, strokeDashoffset: -0.85, offset: 0.85 },
+        { opacity: 0, strokeDasharray: `${length} 1`, strokeDashoffset: -1 },
+      ], quarter ? 3000 : 2000);
+      return;
+    }
+    const midnight = kind === "midnight";
+    const frames: Keyframe[] = midnight
+      ? [{ opacity: 0 }, { opacity: 0.9, offset: 0.16 }, { opacity: 0, offset: 0.45 }, { opacity: 0.95, offset: 0.62 }, { opacity: 0 }]
+      : [{ opacity: 0 }, { opacity: 0.95, offset: 0.2 }, { opacity: 0.95, offset: 0.4 }, { opacity: 0 }];
+    run(ring.current, frames, midnight ? 6000 : 5000);
+    run(halo.current, frames.map(frame => ({ ...frame, opacity: Number(frame.opacity) * 0.25 })), midnight ? 6000 : 5000);
+  }
+
   useEffect(() => {
+    const d = now ?? new Date();
     const fmt = new Intl.DateTimeFormat("en-GB", {
-      timeZone: zone,
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-      hourCycle: "h23",
+      timeZone: zone, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
     });
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let previousMinute: number | null = null;
-    let sweepStart = -Infinity;
-    const tick = () => {
-      const d = now ?? new Date();
-      const p = Object.fromEntries(
-        fmt.formatToParts(d).map((x) => [x.type, x.value]),
-      );
-      const minuteKey = Number(p.hour) * 60 + Number(p.minute);
-      if (
-        previousMinute !== null &&
-        minuteKey !== previousMinute &&
-        Number(p.second) <= 1 &&
-        pulseEnabled &&
-        !reduced &&
-        !document.hidden
-      ) {
-        sweepStart = performance.now();
-        if (Number(p.minute) === 0)
-          hourPulse.current?.animate(
-            [
-              { transform: "scale(0.03)", opacity: 0.85 },
-              { transform: "scale(9)", opacity: 0 },
-            ],
-            { duration: 5000, easing: "ease-out" },
-          );
-      }
-      previousMinute = minuteKey;
-      const progress = (performance.now() - sweepStart) / 4000;
-      const head = progress * 120;
-      const group = minutePulse.current;
-      if (group) {
-        for (let i = 0; i < group.children.length; i++) {
-          const age = head - i;
-          const opacity =
-            progress >= 0 && progress < 1.35 && age >= 0 && age < 42
-              ? Math.pow(1 - age / 42, 1.7)
-              : 0;
-          group.children[i].setAttribute("opacity", String(opacity));
-        }
-      }
-      const s = Number(p.second),
-        m = Number(p.minute) + s / 60,
-        h = (Number(p.hour) % 12) + m / 60;
-      [h * 30, m * 6, s * 6].forEach((a, i) =>
-        hands.current?.children[i]?.setAttribute(
-          "transform",
-          "rotate(" + a + " 160 160)",
-        ),
-      );
-    };
-    tick();
-    return () => {
-    };
+    const p = Object.fromEntries(fmt.formatToParts(d).map(x => [x.type, x.value]));
+    const s = Number(p.second), minute = Number(p.minute), hour = Number(p.hour);
+    const m = minute + s / 60, h = hour % 12 + m / 60;
+    [h * 30, m * 6, s * 6].forEach((angle, i) =>
+      hands.current?.children[i]?.setAttribute("transform", "rotate(" + angle + " 160 160)"),
+    );
+    const key = Math.floor(d.getTime() / 60000);
+    const last = previous.current;
+    previous.current = { zone, minute: key };
+    if (pulseEnabled && last?.zone === zone && key === last.minute + 1 && s <= 1) {
+      play(minute === 0 ? (hour === 0 ? "midnight" : "hour") : minute % 15 === 0 ? "quarter" : "minute");
+    }
   }, [zone, pulseEnabled, now]);
+
+  useEffect(() => {
+    if (preview && preview.id !== lastPreview.current) {
+      lastPreview.current = preview.id;
+      play(preview.kind);
+    }
+  }, [preview]);
+
+  useEffect(() => {
+    if (!pulseEnabled) animations.current.forEach(animation => animation.cancel());
+  }, [pulseEnabled]);
+
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => {
+      if (motion.matches || document.hidden) animations.current.forEach(animation => animation.cancel());
+    };
+    motion.addEventListener("change", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      motion.removeEventListener("change", stop);
+      document.removeEventListener("visibilitychange", stop);
+      animations.current.forEach(animation => animation.cancel());
+    };
+  }, []);
   const garden = design === "garden",
     constellation = design === "constellation",
     slim = design === "slim",
@@ -171,58 +187,10 @@ export default function Clock({
           <stop offset="1" stopColor="#F1FFAD" />
         </linearGradient>
       </defs>
-      <g
-        aria-hidden="true"
-        pointerEvents="none"
-        visibility={pulseEnabled ? "visible" : "hidden"}
-      >
-        <defs>
-          <radialGradient id="minute-sun">
-            <stop offset="0" stopColor="#fff4c9" stopOpacity=".95" />
-            <stop offset=".18" stopColor="#ffd078" stopOpacity=".8" />
-            <stop offset=".48" stopColor="#ffb347" stopOpacity=".25" />
-            <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <g ref={minutePulse}>
-          {Array.from({ length: 120 }, (_, i) => {
-            const a = (i * Math.PI) / 60;
-            return (
-              <ellipse
-                key={i}
-                cx={160 + 145 * Math.sin(a)}
-                cy={160 - 145 * Math.cos(a)}
-                rx="7"
-                ry="25"
-                transform={
-                  "rotate(" +
-                  i * 3 +
-                  " " +
-                  (160 + 145 * Math.sin(a)) +
-                  " " +
-                  (160 - 145 * Math.cos(a)) +
-                  ")"
-                }
-                fill="url(#minute-sun)"
-                opacity="0"
-              />
-            );
-          })}
-        </g>
-        <circle
-          ref={hourPulse}
-          cx="160"
-          cy="160"
-          r="145"
-          fill="none"
-          stroke={ink}
-          strokeWidth={original ? 2 : minimal ? 1.3 : gold ? 3 : 2}
-          opacity="0"
-          style={{
-            transformOrigin: "160px 160px",
-            filter: "drop-shadow(0 0 8px currentColor)",
-          }}
-        />
+      <g aria-hidden="true" pointerEvents="none" fill="none" stroke={accent}>
+        <circle ref={halo} cx="160" cy="160" r="145" strokeWidth="18" opacity="0" style={{ filter: "blur(9px)" }} />
+        <circle ref={ring} cx="160" cy="160" r="145" strokeWidth="4" opacity="0" style={{ filter: "drop-shadow(0 0 6px " + accent + ")" }} />
+        <circle ref={sweep} cx="160" cy="160" r="145" pathLength="1" transform="rotate(-90 160 160)" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.15 1" opacity="0" style={{ filter: "drop-shadow(0 0 5px " + accent + ")" }} />
       </g>
       <circle
         cx="160"
