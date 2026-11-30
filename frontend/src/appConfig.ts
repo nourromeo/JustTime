@@ -45,3 +45,11 @@ export const classicAtmosphereStops = [
   { h: 23, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
   { h: 24, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
 ];
+
+/** Position samples follow the vertical atmospheric gradient. Keep layout-dependent text samples in one place. */
+export const appearanceDefaults = { ink: "#E9E5F3", accent: "#d5b482", darkAccent: "#775019", textContrast: 4.5 } as const;
+export const appearanceSamples = {
+  header: [0.06], footer: [0.96], city: [0.20], date: [0.80],
+  journeyPortrait: [0.68, 0.78, 0.88], journeyLandscape: [0.28, 0.40, 0.52],
+} as const;
+export const clockContrastSamples = [0.23, 0.36, 0.5, 0.64, 0.77] as const;

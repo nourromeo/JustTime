@@ -27,3 +27,15 @@ Responsive layout, accurate time zone conversion including DST, smooth hands, re
 Runtime defaults, storage keys, shared timing, date formatting, and location coordinates are maintained in `appConfig.ts`. Pulse types, preview labels and durations share `pulseConfig.ts`. Component-specific geometry and shader coefficients remain local. The optional API has a separate validation contract; synchronizing it across runtimes requires a shared schema and build verification.
 
 Responsive styles are separated into tokens, layout, scene, Journey and Studio modules. Journey uses natural document scrolling for long entries; its image and text remain side by side. Short landscape viewports use two columns. Studio uses one scrolling surface at a time.
+
+## Release engineering (2026-11)
+The interface is separated by feature: `appearance/atmosphere.ts` owns the day-phase palette,
+`hooks/useAppPreferences.ts` owns local storage and URL overrides, `components/Studio.tsx` owns the Studio controls,
+`components/Navigation.tsx` owns navigation, and `services/shareLink.ts` owns the share-link contract.
+Style variables in `styles/tokens.css` are shared design tokens; art palettes and other tunable configuration remain in `appConfig.ts`.
+Shader coefficients and SVG geometry are implementation details, not user-configurable values.
+
+Review PR CI (frontend TypeScript + Vite, backend .NET build, browser viewport tests) before merging to `main`.
+The browser test matrix covers narrow and wide portrait, tablet, desktop, short landscape, Studio,
+Journey with image/text, horizontal overflow, reduced motion, and preference persistence.
+The production Vercel deployment is not proof of device-level correctness; inspect screenshots in CI artifacts.
