@@ -1,3 +1,4 @@
+import StudioSection from "./components/StudioSection";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
@@ -128,6 +129,8 @@ export default function App() {
     q.get("view") === "journey" ? "journey" : "clock",
   );
   const [studio, setStudio] = useState(false);
+  const [activeSection, setActiveSection] = useState("clock");
+  const toggleSection = (id: string) => setActiveSection(current => current === id ? "" : id);
   const [stars, setStars] = useState(() =>
     q.has("stars") ? q.get("stars") !== "0" : typeof saved?.stars === "boolean" ? saved.stars : defaults.stars,
   );
@@ -390,8 +393,7 @@ export default function App() {
                 ×
               </button>
             </div>
-            <section>
-              <h3>Time &amp; Location</h3>
+            <StudioSection id="time" title="Time & Location" summary={cities.find(([name, z]) => z === zone && name !== "Local time")?.[0] ?? zone} active={activeSection} onToggle={toggleSection}>
               <label>
                 City
                 <select value={zone} onChange={(e) => setZone(e.target.value)}>
@@ -411,10 +413,8 @@ export default function App() {
                   )}
                 </select>
               </label>
-            </section>
-            <section>
-              <h3>Appearance</h3>
-              <label>Clock Design</label>
+            </StudioSection>
+            <StudioSection id="clock" title="Clock Design" summary={clockDesigns.find(([id]) => id === clockDesign)?.[1] ?? clockDesign} active={activeSection} onToggle={toggleSection}>
               <div className="studio-faces">
                 {clockDesigns.map(([id, name]) => (
                   <button
@@ -438,7 +438,8 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <label>Atmosphere</label>
+              </StudioSection>
+            <StudioSection id="atmosphere" title="Atmosphere" summary={isArt ? "Auto" : scene} active={activeSection} onToggle={toggleSection}>
               <div className="scene-grid">
                 {atmosphereScenes.map((s) => (
                   <button
@@ -451,7 +452,8 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <label>Living Art</label>
+              </StudioSection>
+            <StudioSection id="art" title="Living Art" summary={isArt ? scene : "Off"} active={activeSection} onToggle={toggleSection}>
               <div className="scene-grid">
                 {artScenes.map((s) => (
                   <button
@@ -464,9 +466,8 @@ export default function App() {
                   </button>
                 ))}
               </div>
-            </section>
-            <section>
-              <h3>Effects</h3>
+            </StudioSection>
+            <StudioSection id="effects" title="Effects" summary={[stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>
               <label className="studio-check">
                 <input
                   type="checkbox"
@@ -488,18 +489,17 @@ export default function App() {
                   <button key={kind} onClick={() => testPulse(kind)}>{label}</button>
                 ))}
               </div>
-            </section>
-            <section>
-              <h3>Display &amp; Sharing</h3>
+            </StudioSection>
+            <StudioSection id="display" title="Display & Sharing" summary={remember ? "Preferences saved" : "Wallpaper · Sharing"} active={activeSection} onToggle={toggleSection}>
               <label className="studio-check">
                 <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember preferences
               </label>
               <p>Save your settings locally on this device until you turn this off or clear browser data.</p>
               <button onClick={openWallpaper}>Wallpaper Mode</button>
               <button onClick={() => share()}>Copy link</button>
-              <button onClick={() => share(true)}>Save &amp; share</button>
+              
               <div role="status">{status}</div>
-            </section>
+            </StudioSection>
           </aside>
         </>
       )}
