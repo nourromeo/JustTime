@@ -908,8 +908,13 @@ footer {
   font-size: 26px; font-weight: 300; line-height: 1; padding: 8px;
   transition: opacity .3s ease;
 }
-.wallpaper-stage.silent .wallpaper-exit:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.wallpaper-stage.silent .wallpaper-exit:not(:focus-visible) { opacity: .58; pointer-events: auto; }
+.wallpaper-stage .wallpaper-exit:hover { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .wallpaper-stage .wallpaper-exit { transition: none; } }
 
 .stars-layer { position: absolute; inset: 0; pointer-events: none; opacity: var(--star-opacity, 1); transition: opacity 7s linear; }
 @media (prefers-reduced-motion: reduce) { .stars-layer { transition: none; } }
+
+/* Accessible Studio modal and persistent wallpaper exit affordance. */
+.studio-drawer[role="dialog"]:focus { outline: none; }
+.studio-drawer [aria-label="Close Studio"]:focus-visible { outline-offset: 3px; }

@@ -75,7 +75,12 @@ export default function Clock({
   useEffect(() => {
     const motion = matchMedia(reducedMotionQuery);
     const stop = () => {
-      if (motion.matches || document.hidden) animations.current.forEach(animation => animation.cancel());
+      if (motion.matches || document.hidden) {
+        animations.current.forEach(animation => animation.cancel());
+        animations.current = [];
+      }
+      // Resuming a tab must never replay a minute/hour pulse that elapsed while hidden.
+      if (!document.hidden) previous.current = { zone, minute: Math.floor(Date.now() / timing.minuteMs) };
     };
     motion.addEventListener("change", stop);
     document.addEventListener("visibilitychange", stop);
@@ -83,8 +88,9 @@ export default function Clock({
       motion.removeEventListener("change", stop);
       document.removeEventListener("visibilitychange", stop);
       animations.current.forEach(animation => animation.cancel());
+      animations.current = [];
     };
-  }, []);
+  }, [zone]);
   const garden = design === "garden",
     constellation = design === "constellation",
     slim = design === "slim",

@@ -1,6 +1,6 @@
 import StudioSection from "./components/StudioSection";
 import { readPreferences, savePreferences } from "./preferences";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   atmosphereStops, defaults, timing, designsEndpoint, dateLabel,
   artScenes,
@@ -96,6 +96,8 @@ export default function App() {
     q.get("view") === "journey" ? "journey" : "clock",
   );
   const [studio, setStudio] = useState(false);
+  const studioToggleRef = useRef<HTMLButtonElement>(null);
+  const studioCloseRef = useRef<HTMLButtonElement>(null);
   const [activeSection, setActiveSection] = useState("clock");
   const toggleSection = (id: string) => setActiveSection(current => current === id ? "" : id);
   const [stars, setStars] = useState(() =>
@@ -205,11 +207,39 @@ export default function App() {
   }
   useEffect(() => {
     if (!studio) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setStudio(false);
+    studioCloseRef.current?.focus();
+    const handleKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setStudio(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const drawer = document.querySelector<HTMLElement>(".studio-drawer");
+      if (!drawer) return;
+      const focusable = Array.from(drawer.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", handleKeys);
+    return () => {
+      window.removeEventListener("keydown", handleKeys);
+      studioToggleRef.current?.focus();
+    };
   }, [studio]);
 
   return (
@@ -248,6 +278,7 @@ export default function App() {
             Journey
           </button>
           <button
+            ref={studioToggleRef}
             className="studio-toggle"
             aria-label="Open Studio"
             aria-expanded={studio}
@@ -295,13 +326,14 @@ export default function App() {
             aria-label="Close Studio"
             onClick={() => setStudio(false)}
           />
-          <aside className="studio-drawer" aria-label="Studio">
+          <aside className="studio-drawer" role="dialog" aria-modal="true" aria-labelledby="studio-title" tabIndex={-1}>
             <div className="studio-heading">
               <div>
-                <h2>Studio</h2>
+                <h2 id="studio-title">Studio</h2>
                 <p>Make time your own.</p>
               </div>
               <button
+                ref={studioCloseRef}
                 aria-label="Close Studio"
                 onClick={() => setStudio(false)}
               >
