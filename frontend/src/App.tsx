@@ -77,7 +77,6 @@ export default function App() {
       })
       .catch(() => setStatus("Saved design unavailable."));
   }, []);
-  const theme = scene;
   const skyStyle = scene === "classic" ? atmosphere(now, zone, true) : scene === "auto" ? atmosphere(now, zone) : undefined;
   async function share() {
     try {
@@ -150,7 +149,7 @@ export default function App() {
     <main
       className={
         "stage " +
-        theme +
+        scene +
         (wallpaper ? " wallpaper-stage" : page === "journey" ? " journey-stage" : "") +
         (silent && !studio ? " silent" : "")
       }

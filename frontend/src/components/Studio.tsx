@@ -1,5 +1,4 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useRef } from "react";
 import Clock from "./Clock";
 import { clockDesigns, type ClockDesign } from "../clockDesigns";
 import { artScenes, atmosphereScenes, cities, faces } from "../appConfig";
@@ -20,8 +19,6 @@ type Props = {
 };
 
 export default function Studio({studioCloseRef,studioTab,setStudioTab,clockDesign,setClockDesign,face,setFace,pulseEnabled,setPulseEnabled,scene,setScene,art,setArt,stars,setStars,zone,setZone,remember,setRemember,previewTime,status,onClose,onWallpaper,onShare}: Props) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { panelRef.current?.scrollTo(0, 0); }, [studioTab]);
   return (<aside className="studio-drawer" role="dialog" aria-modal="true" aria-labelledby="studio-title" tabIndex={-1}>
             <div className="studio-heading">
               <div>
@@ -109,6 +106,6 @@ export default function Studio({studioCloseRef,studioTab,setStudioTab,clockDesig
               <button onClick={onShare}>Copy link</button>
               <div role="status">{status}</div>
             </div>
-          </aside
+          </aside>
   );
 }

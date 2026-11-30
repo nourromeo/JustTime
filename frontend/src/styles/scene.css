@@ -18,3 +18,11 @@
 /* Star visibility is applied per star by the shader, not to the whole layer. */
 .stage.auto .stars-layer { opacity:1; }
 
+
+/* In landscape the editorial card is alongside the dial rather than below it. */
+@media (orientation:landscape) and (max-height:600px) and (min-width:560px) {
+  .stage.auto .journey { color:var(--appearance-journey-landscape); }
+  .stage.auto .journey :is(.journey-kicker,.journey-year,.journey-category) {
+    color:var(--appearance-journey-accent-landscape);
+  }
+}

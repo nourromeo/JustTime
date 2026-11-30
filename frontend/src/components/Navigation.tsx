@@ -2,7 +2,8 @@ import type { RefObject } from "react";
 type Page = "clock" | "journey";
 type Props = { page: Page; studio: boolean; studioToggleRef: RefObject<HTMLButtonElement | null>; onPage: (page: Page) => void; onStudio: () => void };
 export default function Navigation({ page, studio, studioToggleRef, onPage, onStudio }: Props) {
-  return (<header>
+  return (
+    <header>
         <a href={location.pathname} className="brand">
           JUSTTIME
         </a>
