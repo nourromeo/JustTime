@@ -1,5 +1,5 @@
 import { storageKeys } from "./appConfig";
-export type Preferences = { zone: string; scene: string; face: string; clock: string; stars: boolean; pulse: boolean };
+export type Preferences = { zone: string; scene: string; art: string; face: string; clock: string; stars: boolean; pulse: boolean };
 export function readPreferences(): Partial<Preferences> | null {
   try {
     const raw = localStorage.getItem(storageKeys.preferences);

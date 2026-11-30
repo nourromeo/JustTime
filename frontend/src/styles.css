@@ -936,3 +936,7 @@ footer {
 .day-night-preview { display: block; height: 36px; border-radius: 4px; background: linear-gradient(90deg,#10182f,#ac789a,#78b7df,#479ed8,#f4a35d,#34365e,#10182f); }
 .studio-drawer .day-night-option + .studio-background-tabs { margin-top: 4px; padding-top: 8px; border-top: 1px solid #ffffff18; }
 .studio-drawer .studio-background-tabs + .scene-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+.studio-drawer .scene-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.preview-off { background: #10121b; }
+.effect-divider { border-top: 1px solid #ffffff18; margin: 4px 0; }

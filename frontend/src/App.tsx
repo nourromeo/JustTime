@@ -7,7 +7,6 @@ import {
   atmosphereScenes,
   cities,
   faces,
-  scenes,
   solarLocations,
   validZone,
 } from "./appConfig";
@@ -88,7 +87,10 @@ export default function App() {
   const [remember, setRemember] = useState(saved !== null);
   const selectedZone = q.get("zone") ?? saved?.zone;
   const [zone, setZone] = useState(typeof selectedZone === "string" && validZone(selectedZone) ? selectedZone : cities[0][1]);
-  const [scene, setScene] = useState<string>(scenes.find(x => x === (q.get("scene") ?? saved?.scene)) || defaults.scene);
+  const initialScene = q.get("scene") ?? saved?.scene;
+  const [scene, setScene] = useState<string>(atmosphereScenes.find(x => x === initialScene) || defaults.scene);
+  const initialArt = q.get("art") ?? (q.has("scene") ? initialScene : saved?.art ?? initialScene);
+  const [art, setArt] = useState<string>(artScenes.find(x => x === initialArt) || defaults.art);
   const [face, setFace] = useState<string>(faces.find(x => x === (q.get("face") ?? saved?.face)) || defaults.face);
   const selectedClock = q.get("clock") ?? saved?.clock ?? null;
   const [clockDesign, setClockDesign] = useState<ClockDesign>(isClockDesign(selectedClock) ? selectedClock : defaults.clock);
@@ -99,7 +101,6 @@ export default function App() {
   const [studio, setStudio] = useState(false);
   const studioToggleRef = useRef<HTMLButtonElement>(null);
   const studioCloseRef = useRef<HTMLButtonElement>(null);
-  const [backgroundTab, setBackgroundTab] = useState<"atmospheres" | "art">(() => artScenes.some(s => s === scene) ? "art" : "atmospheres");
   const [activeSection, setActiveSection] = useState("clock");
   const toggleSection = (id: string) => setActiveSection(current => current === id ? "" : id);
   const [stars, setStars] = useState(() =>
@@ -112,8 +113,8 @@ export default function App() {
     q.has("pulse") ? q.get("pulse") === "1" : typeof saved?.pulse === "boolean" ? saved.pulse : defaults.pulse,
   );
   useEffect(() => {
-    savePreferences(remember ? { zone, scene, face, clock: clockDesign, stars, pulse: pulseEnabled } : null);
-  }, [remember, zone, scene, face, clockDesign, stars, pulseEnabled]);
+    savePreferences(remember ? { zone, scene, art, face, clock: clockDesign, stars, pulse: pulseEnabled } : null);
+  }, [remember, zone, scene, art, face, clockDesign, stars, pulseEnabled]);
   useEffect(() => {
     let timer: number;
     const wake = () => {
@@ -152,16 +153,16 @@ export default function App() {
         return r.json();
       })
       .then((d) => {
-        if (scenes.includes(d.scene)) setScene(d.scene);
+        if (atmosphereScenes.includes(d.scene)) setScene(d.scene);
+        else if (artScenes.includes(d.scene)) { setScene(defaults.scene); setArt(d.scene); }
         if (faces.includes(d.face)) setFace(d.face);
         if (validZone(d.zone)) setZone(d.zone);
       })
       .catch(() => setStatus("Saved design unavailable."));
   }, []);
-  const isArt = artScenes.some((s) => s === scene);
-  const theme = scene === "auto" || isArt ? "auto" : scene;
-  const skyStyle = scene === "classic" ? atmosphere(now, zone, true) : scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
-  const shareSettings = () => ({ scene, face, zone, clock: clockDesign, pulse: pulseEnabled ? "1" : "0", stars: stars ? "1" : "0" });
+  const theme = scene;
+  const skyStyle = scene === "classic" ? atmosphere(now, zone, true) : scene === "auto" ? atmosphere(now, zone) : undefined;
+  const shareSettings = () => ({ scene, art, face, zone, clock: clockDesign, pulse: pulseEnabled ? "1" : "0", stars: stars ? "1" : "0" });
   async function share(persist = false) {
     try {
       const url = new URL(location.href);
@@ -254,7 +255,7 @@ export default function App() {
       }
       style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
-      {isArt && <LivingArt scene={scene} />} {stars && <div className="stars-layer" ><Particles /></div>}
+      {art !== "off" && <LivingArt scene={art} />} {stars && <div className="stars-layer" ><Particles /></div>}
       {wallpaper && <button type="button" className="wallpaper-exit" aria-label="Exit wallpaper mode" onClick={exitWallpaper}>×</button>}
       {!wallpaper && <header>
         <a href={location.pathname} className="brand">
@@ -397,12 +398,9 @@ export default function App() {
                 </span>
                 <span className="day-night-preview" />
               </button>
-              <div className="studio-background-tabs" role="group" aria-label="Background categories">
-                <button aria-pressed={backgroundTab === "atmospheres"} onClick={() => setBackgroundTab("atmospheres")}>Artistic Themes</button>
-                <button aria-pressed={backgroundTab === "art"} onClick={() => setBackgroundTab("art")}>Living Art</button>
-              </div>
+              <label>Artistic Themes</label>
               <div className="scene-grid">
-                {(backgroundTab === "atmospheres" ? atmosphereScenes.filter(s => s !== "auto") : artScenes).map(s => (
+                {atmosphereScenes.filter(s => s !== "auto").map(s => (
                   <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}>
                     <span className={"scene-preview preview-" + s} />
                     {s.charAt(0).toUpperCase() + s.slice(1)}
@@ -411,7 +409,17 @@ export default function App() {
                 
               </div>
             </StudioSection>
-            <StudioSection id="effects" title="Effects" summary={[stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>
+            <StudioSection id="effects" title="Effects" summary={[art !== "off" ? art.charAt(0).toUpperCase() + art.slice(1) : "", stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>
+              <label>Living Art</label>
+              <div className="scene-grid effect-art-grid">
+                {(["off", ...artScenes]).map(s => (
+                  <button key={s} aria-pressed={art === s} onClick={() => setArt(s)}>
+                    <span className={"scene-preview preview-" + s} />
+                    {s.charAt(0).toUpperCase() + s.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="effect-divider" />
               <label className="studio-check">
                 <input
                   type="checkbox"
