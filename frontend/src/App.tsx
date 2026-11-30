@@ -1,4 +1,4 @@
-import { daylightAppearance, interfaceAppearance } from "./adaptiveAppearance";
+import { daylightAppearance, interfaceAppearance, gradientSample, contrastColor } from "./adaptiveAppearance";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -76,11 +76,19 @@ function atmosphere(now: Date, zone: string, classic = false): CSSProperties {
   const adaptation = classic ? 0 : daylightAppearance(colors);
   return {
     "--appearance-daylight": adaptation,
+    ...(!classic ? {
+      "--appearance-header": interfaceAppearance("#E9E5F3", [gradientSample(colors,.06)]),
+      "--appearance-footer": interfaceAppearance("#E9E5F3", [gradientSample(colors,.96)]),
+      "--appearance-city": interfaceAppearance("#E9E5F3", [gradientSample(colors,.20)]),
+      "--appearance-date": interfaceAppearance("#E9E5F3", [gradientSample(colors,.80)]),
+      "--appearance-journey": interfaceAppearance("#E9E5F3", [.45,.6,.75,.9].map(p=>gradientSample(colors,p))),
+      "--appearance-journey-accent": contrastColor("#d5b482", [.45,.6,.75,.9].map(p=>gradientSample(colors,p)),4.5,"#775019"),
+    } : {}),
     "--glow": colors[0],
     "--mid": colors[1],
     "--dark": colors[2],
     "--star-opacity": String(from.stars + (to.stars - from.stars) * progress),
-    color: classic ? mix(from.ink, to.ink) : interfaceAppearance(mix(from.ink, to.ink), adaptation),
+    color: classic ? mix(from.ink, to.ink) : interfaceAppearance("#E9E5F3", [colors[1]]),
   } as CSSProperties;
 }
 export default function App() {
@@ -316,6 +324,7 @@ export default function App() {
           design={clockDesign}
           pulseEnabled={pulseEnabled}
           now={now}
+          backgrounds={scene === "auto" && skyStyle ? [.23,.36,.5,.64,.77].map(p => gradientSample(["--glow","--mid","--dark"].map(k => String((skyStyle as Record<string, unknown>)[k])),p)) : undefined}
           adaptation={scene === "auto" ? Number((skyStyle as Record<string, unknown> | undefined)?.["--appearance-daylight"] ?? 0) : 0}
         />
         <div className="date">

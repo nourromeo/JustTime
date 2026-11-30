@@ -966,3 +966,14 @@ footer {
 .studio-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; border-top:1px solid #ffffff18; padding-top:10px; flex-shrink:0; }
 .studio-actions [role=status] { grid-column:1/-1; }
 .studio-actions [role=status]:empty { display:none; }
+
+/* Day & Night: region-specific contrast; preserve silent-mode visibility rules. */
+.stage.auto header { color:var(--appearance-header); }
+.stage.auto footer { color:var(--appearance-footer); }
+.stage.auto .city { color:var(--appearance-city); }
+.stage.auto .date { color:var(--appearance-date); opacity:1; }
+.stage.auto:not(.silent) :is(.city,footer) { opacity:1; }
+.stage.auto .journey { color:var(--appearance-journey); border-color:currentColor; }
+.stage.auto .journey :is(.journey-kicker,.journey-year,.journey-category) { color:var(--appearance-journey-accent); }
+.stage.auto .journey :is(.journey-source,.journey-license,.journey-attribution) { color:inherit; opacity:1; }
+.stage.auto .studio-toggle svg circle { fill:currentColor; }

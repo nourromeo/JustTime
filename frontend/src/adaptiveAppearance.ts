@@ -23,11 +23,35 @@ const palettes: Record<string,[string,string]> = {
   skeuomorphic:["#343B46","#A32130"], aurora:["#405E12","#456614"],
   premium:["#465363","#79501D"], futuristic:["#563080","#075C79"],
 };
-export function clockAppearance(design:string, amount:number, ink:string, accent:string, wave:string) {
-  const [darkInk,darkAccent]=palettes[design]??["#293849","#62462B"];
-  const adapt=(color:string,target=darkInk)=>amount===0?color:mixAppearance(color==="currentColor"?"#E9E5F3":color,target,amount);
-  return {ink:adapt(ink),accent:adapt(accent,darkAccent),wave:adapt(wave,darkAccent),glow:1-.8*amount,adapt};
+// Evaluate contrast against the sampled gradient, retaining hue where possible.
+export function contrastRatio(a:string,b:string) {
+  const x=luminance(a),y=luminance(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
 }
-export function interfaceAppearance(original:string,amount:number) {
-  return mixAppearance(original,"#142C40",amount);
+export function gradientSample(colors:string[],position:number) {
+  return position<=.52?mixAppearance(colors[0],colors[1],position/.52):mixAppearance(colors[1],colors[2],(position-.52)/.48);
+}
+export function contrastColor(original:string, backgrounds:string[], target:number, preferred:string) {
+  const score=(c:string)=>Math.min(...backgrounds.map(b=>contrastRatio(c,b)));
+  if(score(original)>=target) return original;
+  let best=original, bestScore=score(original);
+  for(const endpoint of [preferred,"#000000","#ffffff"]) {
+    for(let i=1;i<=100;i++) {
+      const candidate=mixAppearance(original,endpoint,i/100), value=score(candidate);
+      if(value>=target) return candidate;
+      if(value>bestScore){best=candidate;bestScore=value;}
+    }
+  }
+  return best;
+}
+export function clockAppearance(design:string, amount:number, ink:string, accent:string, wave:string, backgrounds?:string[]) {
+  const [darkInk,darkAccent]=palettes[design]??["#293849","#62462B"];
+  const adapt=(color:string,target=darkInk,ratio=4.5)=> {
+    if(!backgrounds) return color;
+    return contrastColor(color==="currentColor"?"#E9E5F3":color,backgrounds,ratio,target);
+  };
+  return {ink:adapt(ink),accent:adapt(accent,darkAccent,3),wave:adapt(wave,darkAccent,3),glow:1-.8*amount,adapt};
+}
+export function interfaceAppearance(original:string,backgrounds:string[]) {
+  return contrastColor(original,backgrounds,4.5,"#142C40");
 }

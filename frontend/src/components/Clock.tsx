@@ -10,6 +10,7 @@ export default function Clock({
   design = defaults.clock,
   now,
   adaptation = 0,
+  backgrounds,
 }: {
   zone: string;
   face: string;
@@ -17,6 +18,7 @@ export default function Clock({
   design?: ClockDesign;
   now?: Date;
   adaptation?: number;
+  backgrounds?: string[];
 }) {
   const gradientId = useId();
   const hands = useRef<SVGGElement>(null);
@@ -156,7 +158,7 @@ export default function Clock({
         : gold || premium || glass
           ? { radius: 145, width: 6, opacity: 0.92, length: 0.19, glow: 4, color: gold ? "#FFF0B8" : "#FFFFFF", cap: "round" as const }
           : { radius: 145, width: 2.5, opacity: 0.85, length: 0.17, glow: 3, color: original || minimal ? baseInk : baseAccent, cap: "round" as const };
-  const appearance = clockAppearance(design, adaptation, baseInk, baseAccent, baseWave.color);
+  const appearance = clockAppearance(design, adaptation, baseInk, baseAccent, baseWave.color, backgrounds);
   const { ink, accent } = appearance;
   const wave = { ...baseWave, color: appearance.wave, glow: baseWave.glow * appearance.glow };
   const period = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(now ?? new Date())) < 12 ? "AM" : "PM";
@@ -219,7 +221,7 @@ export default function Clock({
                 : ink
         }
         strokeDasharray={slim ? "96 17" : undefined}
-        strokeOpacity={original ? 0.15 + 0.55 * adaptation : minimal ? 0.5 : 0.95}
+        strokeOpacity={backgrounds ? 1 : original ? 0.15 : minimal ? 0.5 : 0.95}
         strokeWidth={
           original || minimal
             ? 1
@@ -327,7 +329,7 @@ export default function Clock({
             y2={160 - 145 * Math.cos(a)}
             stroke={neon && i % 10 === 0 ? accent : ink}
             strokeOpacity={
-              i % 5 === 0 ? 0.8 : neon || design === "classic-gold" ? 0 : 0.25
+              i % 5 === 0 ? (backgrounds ? 1 : 0.8) : neon || design === "classic-gold" ? 0 : 0.25
             }
             strokeWidth={
               i % 5 === 0 ? (original ? 1.5 : gold || neon ? 3 : 2) : 0.6
