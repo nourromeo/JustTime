@@ -484,7 +484,7 @@ export default function App() {
                 />{" "}
                 Time Pulse
               </label>
-              <div className="studio-faces" aria-label="Preview Time Pulse">
+              <div className="studio-faces studio-pulse-preview" aria-label="Preview Time Pulse">
                 {pulseOptions.map(({ kind, label }) => (
                   <button key={kind} onClick={() => testPulse(kind)}>{label}</button>
                 ))}
@@ -494,7 +494,7 @@ export default function App() {
               <label className="studio-check">
                 <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember preferences
               </label>
-              <p>Save your settings locally on this device until you turn this off or clear browser data.</p>
+              <p className="studio-preference-note">Saved on this device until disabled or browser data is cleared.</p>
               <button onClick={openWallpaper}>Wallpaper Mode</button>
               <button onClick={() => share()}>Copy link</button>
               
