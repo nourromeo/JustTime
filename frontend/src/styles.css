@@ -918,3 +918,10 @@ footer {
 /* Accessible Studio modal and persistent wallpaper exit affordance. */
 .studio-drawer[role="dialog"]:focus { outline: none; }
 .studio-drawer [aria-label="Close Studio"]:focus-visible { outline-offset: 3px; }
+
+/* Preserve the original radial rendering for legacy artistic backgrounds. */
+.stage.classic, .stage.dusk, .stage.ocean, .stage.space { background: radial-gradient(ellipse at 50% 110%, var(--glow), var(--mid) 35%, var(--dark) 75%, #06090e); }
+.preview-classic { background: radial-gradient(ellipse at 50% 110%, #47346c, #1c193e 35%, #0b0c1e 75%, #06090e); }
+.preview-auto { background: linear-gradient(180deg,#347EBA,#78B7DF,#D2E8F4); }
+.studio-background-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.studio-background-tabs button { min-height: 32px; }

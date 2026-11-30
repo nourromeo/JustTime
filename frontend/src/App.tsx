@@ -2,7 +2,7 @@ import StudioSection from "./components/StudioSection";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  atmosphereStops, defaults, timing, designsEndpoint, dateLabel,
+  atmosphereStops, classicAtmosphereStops, defaults, timing, designsEndpoint, dateLabel,
   artScenes,
   atmosphereScenes,
   cities,
@@ -17,7 +17,8 @@ import Clock from "./components/Clock";
 import Particles from "./components/Particles";
 import LivingArt from "./components/LivingArt";
 import { useTime } from "./hooks/useTime";
-function atmosphere(now: Date, zone: string): CSSProperties {
+function atmosphere(now: Date, zone: string, classic = false): CSSProperties {
+  const stops = classic ? classicAtmosphereStops.map(p => ({h:p.h,c:p.c.slice(0,3),ink:p.c[3],stars:1})) : atmosphereStops;
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   }).formatToParts(now);
@@ -59,14 +60,14 @@ function atmosphere(now: Date, zone: string): CSSProperties {
       if (next > 0) {
         const span = solarAnchors[next] - solarAnchors[next - 1];
         const progress = span > 0 ? (hour - solarAnchors[next - 1]) / span : 0;
-        hour = atmosphereStops[next - 1].h + progress * (atmosphereStops[next].h - atmosphereStops[next - 1].h);
+        hour = stops[next - 1].h + progress * (stops[next].h - stops[next - 1].h);
       }
     }
   }
 
-  const next = atmosphereStops.findIndex((stop) => stop.h > hour);
-  const from = atmosphereStops[Math.max(0, next - 1)];
-  const to = atmosphereStops[next < 0 ? atmosphereStops.length - 1 : next];
+  const next = stops.findIndex((stop) => stop.h > hour);
+  const from = stops[Math.max(0, next - 1)];
+  const to = stops[next < 0 ? stops.length - 1 : next];
   const progress = from === to ? 0 : Math.max(0, Math.min(1, (hour - from.h) / (to.h - from.h)));
   const mix = (a: string, b: string) => {
     const channels = [1, 3, 5].map((index) => Math.round(parseInt(a.slice(index, index + 2), 16) * (1 - progress) + parseInt(b.slice(index, index + 2), 16) * progress));
@@ -98,6 +99,7 @@ export default function App() {
   const [studio, setStudio] = useState(false);
   const studioToggleRef = useRef<HTMLButtonElement>(null);
   const studioCloseRef = useRef<HTMLButtonElement>(null);
+  const [backgroundTab, setBackgroundTab] = useState<"atmospheres" | "art">(() => artScenes.some(s => s === scene) ? "art" : "atmospheres");
   const [activeSection, setActiveSection] = useState("clock");
   const toggleSection = (id: string) => setActiveSection(current => current === id ? "" : id);
   const [stars, setStars] = useState(() =>
@@ -158,7 +160,7 @@ export default function App() {
   }, []);
   const isArt = artScenes.some((s) => s === scene);
   const theme = scene === "auto" || isArt ? "auto" : scene;
-  const skyStyle = scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
+  const skyStyle = scene === "classic" ? atmosphere(now, zone, true) : scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
   const shareSettings = () => ({ scene, face, zone, clock: clockDesign, pulse: pulseEnabled ? "1" : "0", stars: stars ? "1" : "0" });
   async function share(persist = false) {
     try {
@@ -386,32 +388,19 @@ export default function App() {
                 ))}
               </div>
               </StudioSection>
-            <StudioSection id="atmosphere" title="Atmosphere" summary={isArt ? "Auto" : scene} active={activeSection} onToggle={toggleSection}>
-              <div className="scene-grid">
-                {atmosphereScenes.map((s) => (
-                  <button
-                    key={s}
-                    aria-pressed={scene === s}
-                    onClick={() => setScene(s)}
-                  >
-                    <span className={"scene-preview preview-" + s} />
-                    {s === "auto" ? "Artistic" : s}
-                  </button>
-                ))}
+            <StudioSection id="backgrounds" title="Backgrounds" summary={scene.charAt(0).toUpperCase() + scene.slice(1)} active={activeSection} onToggle={toggleSection}>
+              <div className="studio-background-tabs" role="group" aria-label="Background categories">
+                <button aria-pressed={backgroundTab === "atmospheres"} onClick={() => setBackgroundTab("atmospheres")}>Atmospheres</button>
+                <button aria-pressed={backgroundTab === "art"} onClick={() => setBackgroundTab("art")}>Living Art</button>
               </div>
-              </StudioSection>
-            <StudioSection id="art" title="Living Art" summary={isArt ? scene : "Off"} active={activeSection} onToggle={toggleSection}>
               <div className="scene-grid">
-                {artScenes.map((s) => (
-                  <button
-                    key={s}
-                    aria-pressed={scene === s}
-                    onClick={() => setScene(s)}
-                  >
+                {(backgroundTab === "atmospheres" ? atmosphereScenes : artScenes).map(s => (
+                  <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}>
                     <span className={"scene-preview preview-" + s} />
-                    {s}
+                    {s.charAt(0).toUpperCase() + s.slice(1)}
                   </button>
                 ))}
+                {backgroundTab === "art" && <button aria-pressed={!isArt} onClick={() => setScene("auto")}>Off</button>}
               </div>
             </StudioSection>
             <StudioSection id="effects" title="Effects" summary={[stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>

@@ -1,4 +1,4 @@
-export const atmosphereScenes = ["auto", "dusk", "ocean", "dawn", "space", "mono"] as const;
+export const atmosphereScenes = ["auto", "classic", "dusk", "ocean", "space"] as const;
 export const artScenes = ["silk", "aurora", "fluid"] as const;
 export const scenes = [...atmosphereScenes, ...artScenes] as const;
 export const faces = ["classic", "full", "minimal"] as const;
@@ -34,3 +34,14 @@ export const designsEndpoint = apiUrl + "/api/designs";
 export const dateLabel = (now: Date, zone: string) => now.toLocaleDateString("en-GB", {
   timeZone: zone, weekday: "long", day: "numeric", month: "long",
 });
+
+export const classicAtmosphereStops = [
+  { h: 0, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 4, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 7, c: ["#e8b18b", "#986d88", "#393b61", "#fff1db"] },
+  { h: 11, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
+  { h: 16, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
+  { h: 19, c: ["#92603d", "#332a35", "#0b111c", "#e9dfcf"] },
+  { h: 23, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 24, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+];
