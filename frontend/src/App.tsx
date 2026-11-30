@@ -19,96 +19,66 @@ import LivingArt from "./components/LivingArt";
 import { useTime } from "./hooks/useTime";
 function atmosphere(now: Date, zone: string): CSSProperties {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: zone,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
+    timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   }).formatToParts(now);
-  const n = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value || 0);
-  let h = n("hour") + n("minute") / 60 + n("second") / 3600;
-  const loc = solarLocations[zone];
-  if (loc) {
-    const date = new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
+  let hour = part("hour") + part("minute") / 60 + part("second") / 3600;
+  const location = solarLocations[zone];
+
+  if (location) {
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
     }).formatToParts(now);
-    const v = (k: string) => Number(date.find((p) => p.type === k)?.value);
-    const day = Date.UTC(v("year"), v("month") - 1, v("day"));
-    const doy = (day - Date.UTC(v("year"), 0, 1)) / 86400000 + 1;
-    const g = ((2 * Math.PI) / 365) * (doy - 1);
-    const eq =
-      229.18 *
-      (0.000075 +
-        0.001868 * Math.cos(g) -
-        0.032077 * Math.sin(g) -
-        0.014615 * Math.cos(2 * g) -
-        0.040849 * Math.sin(2 * g));
-    const dec =
-      0.006918 -
-      0.399912 * Math.cos(g) +
-      0.070257 * Math.sin(g) -
-      0.006758 * Math.cos(2 * g) +
-      0.000907 * Math.sin(2 * g) -
-      0.002697 * Math.cos(3 * g) +
-      0.00148 * Math.sin(3 * g);
-    const lat = (loc[0] * Math.PI) / 180;
-    const cosH =
-      (Math.cos((90.833 * Math.PI) / 180) - Math.sin(lat) * Math.sin(dec)) /
-      (Math.cos(lat) * Math.cos(dec));
-    if (cosH >= -1 && cosH <= 1) {
-      const noon = 720 - 4 * loc[1] - eq;
-      const delta = (4 * Math.acos(cosH) * 180) / Math.PI;
-      const utcHour =
-        now.getUTCHours() +
-        now.getUTCMinutes() / 60 +
-        now.getUTCSeconds() / 3600;
-      const offset = ((h - utcHour + 36) % 24) - 12;
-      const rise = (noon - delta) / 60 + offset,
-        set = (noon + delta) / 60 + offset;
-      const anchors = [
+    const datePart = (type: string) => Number(dateParts.find((p) => p.type === type)?.value || 0);
+    const day = Date.UTC(datePart("year"), datePart("month") - 1, datePart("day"));
+    const dayOfYear = (day - Date.UTC(datePart("year"), 0, 1)) / 86400000 + 1;
+    const angle = (2 * Math.PI / 365) * (dayOfYear - 1);
+    const equation = 229.18 * (0.000075 + 0.001868 * Math.cos(angle) - 0.032077 * Math.sin(angle) - 0.014615 * Math.cos(2 * angle) - 0.040849 * Math.sin(2 * angle));
+    const declination = 0.006918 - 0.399912 * Math.cos(angle) + 0.070257 * Math.sin(angle) - 0.006758 * Math.cos(2 * angle) + 0.000907 * Math.sin(2 * angle) - 0.002697 * Math.cos(3 * angle) + 0.00148 * Math.sin(3 * angle);
+    const latitude = location[0] * Math.PI / 180;
+    const cosineHourAngle = (Math.cos(90.833 * Math.PI / 180) - Math.sin(latitude) * Math.sin(declination)) / (Math.cos(latitude) * Math.cos(declination));
+
+    if (Number.isFinite(cosineHourAngle) && cosineHourAngle >= -1 && cosineHourAngle <= 1) {
+      const solarNoon = 720 - 4 * location[1] - equation;
+      const daylight = 4 * Math.acos(cosineHourAngle) * 180 / Math.PI;
+      const utcHour = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
+      const zoneOffset = ((hour - utcHour + 36) % 24) - 12;
+      const sunrise = (solarNoon - daylight) / 60 + zoneOffset;
+      const sunset = (solarNoon + daylight) / 60 + zoneOffset;
+      const solarAnchors = [
         0,
-        Math.max(0, rise - 1.5),
-        rise,
-        Math.min(rise + 2, (rise + set) / 2),
-        Math.max(set - 2, (rise + set) / 2),
-        set,
-        Math.min(24, set + 1.5),
+        Math.max(0, sunrise - 1.5),
+        sunrise,
+        Math.min(sunrise + 2, (sunrise + sunset) / 2),
+        Math.max(sunset - 2, (sunrise + sunset) / 2),
+        sunset,
+        Math.min(24, sunset + 1.5),
         24,
       ];
-      const j = anchors.findIndex((x) => x > h);
-      if (j > 0) {
-        const f = (h - anchors[j - 1]) / (anchors[j] - anchors[j - 1]);
-        h =
-          atmosphereStops[j - 1].h +
-          f * (atmosphereStops[j].h - atmosphereStops[j - 1].h);
+      const next = solarAnchors.findIndex((value) => value > hour);
+      if (next > 0) {
+        const span = solarAnchors[next] - solarAnchors[next - 1];
+        const progress = span > 0 ? (hour - solarAnchors[next - 1]) / span : 0;
+        hour = atmosphereStops[next - 1].h + progress * (atmosphereStops[next].h - atmosphereStops[next - 1].h);
       }
     }
   }
-  const i = atmosphereStops.findIndex((s) => s.h > h);
-  const a = atmosphereStops[Math.max(0, i - 1)],
-    b = atmosphereStops[i < 0 ? atmosphereStops.length - 1 : i];
-  const t = a === b ? 0 : (h - a.h) / (b.h - a.h);
-  const mix = (x: string, y: string) =>
-    "rgb(" +
-    [1, 3, 5]
-      .map((k) =>
-        Math.round(
-          parseInt(x.slice(k, k + 2), 16) * (1 - t) +
-            parseInt(y.slice(k, k + 2), 16) * t,
-        ),
-      )
-      .join(",") +
-    ")";
-  const colors = a.c.map((x, j) => mix(x, b.c[j]));
+
+  const next = atmosphereStops.findIndex((stop) => stop.h > hour);
+  const from = atmosphereStops[Math.max(0, next - 1)];
+  const to = atmosphereStops[next < 0 ? atmosphereStops.length - 1 : next];
+  const progress = from === to ? 0 : Math.max(0, Math.min(1, (hour - from.h) / (to.h - from.h)));
+  const mix = (a: string, b: string) => {
+    const channels = [1, 3, 5].map((index) => Math.round(parseInt(a.slice(index, index + 2), 16) * (1 - progress) + parseInt(b.slice(index, index + 2), 16) * progress));
+    return "rgb(" + channels.join(",") + ")";
+  };
+  const colors = from.c.map((color, index) => mix(color, to.c[index]));
   return {
     "--glow": colors[0],
     "--mid": colors[1],
     "--dark": colors[2],
-    color: colors[3],
+    "--star-opacity": String(from.stars + (to.stars - from.stars) * progress),
+    color: mix(from.ink, to.ink),
   } as CSSProperties;
 }
 export default function App() {

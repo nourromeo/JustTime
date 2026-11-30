@@ -15,14 +15,14 @@ export const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5080";
 export function validZone(zone: string) { try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; } }
 
 export const atmosphereStops = [
-  { h: 0, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 4, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 7, c: ["#e8b18b", "#986d88", "#393b61", "#fff1db"] },
-  { h: 11, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
-  { h: 16, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
-  { h: 19, c: ["#92603d", "#332a35", "#0b111c", "#e9dfcf"] },
-  { h: 23, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 24, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 0, c: ["#050815", "#10182F", "#242D4D"], ink: "#E9E5F3", stars: 1 },
+  { h: 5, c: ["#34476C", "#AC789A", "#F4B89A"], ink: "#F8F0EA", stars: 0.25 },
+  { h: 8, c: ["#347EBA", "#78B7DF", "#D2E8F4"], ink: "#243B50", stars: 0 },
+  { h: 12, c: ["#1769AC", "#479ED8", "#A4D7EF"], ink: "#18364F", stars: 0 },
+  { h: 15.5, c: ["#426D9B", "#91B4CE", "#E9D1A5"], ink: "#26364A", stars: 0 },
+  { h: 18, c: ["#37365F", "#B26476", "#F4A35D"], ink: "#F7E9E7", stars: 0.15 },
+  { h: 20, c: ["#141C39", "#34365E", "#745675"], ink: "#EEE8F4", stars: 0.65 },
+  { h: 24, c: ["#050815", "#10182F", "#242D4D"], ink: "#E9E5F3", stars: 1 },
 ];
 
 export const defaults = { scene: "auto", face: "classic", clock: "classic", stars: true, pulse: true } as const;

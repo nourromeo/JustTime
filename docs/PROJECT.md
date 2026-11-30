@@ -12,7 +12,7 @@ A playful, non-commercial exploration of time as visual art. No digital clock on
 
 ## Architecture
 
-React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles and Living Art; ASP.NET Core minimal API; PostgreSQL for shared designs. No weather API or external image dependency is used. Automatic scenes calculate approximate sunrise and sunset locally for supported city coordinates, with clock-hour fallbacks for other IANA time zones. No account system initially.
+React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles and Living Art; ASP.NET Core minimal API; PostgreSQL for shared designs. No weather API or external image dependency is used. Automatic atmosphere uses seven vertically blended artistic sky palettes (dawn, morning, midday, afternoon, sunset, twilight and night), smoothly interpolated through the day. For supported city coordinates, solar sunrise and sunset adapt the transitions to the season; other IANA time zones use local clock-hour fallbacks. Starfield and shooting-star visibility fades with the same day-phase progression. No account system initially.
 
 Journey content is prebuilt by `tools/Journey.ContentBuilder` and served from the frontend's static `public/history` folder. It has no runtime content API or AI dependency.
 

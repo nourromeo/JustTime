@@ -19,13 +19,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 100px 20px 70px;
-  background: radial-gradient(
-    ellipse at 50% 110%,
-    var(--glow),
-    var(--mid) 35%,
-    var(--dark) 75%,
-    #06090e
-  );
+  background: linear-gradient(180deg, var(--glow) 0%, var(--mid) 52%, var(--dark) 100%);
   overflow: hidden;
 }
 .ocean {
@@ -917,4 +911,5 @@ footer {
 .wallpaper-stage.silent .wallpaper-exit:not(:focus-visible) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .wallpaper-stage .wallpaper-exit { transition: none; } }
 
-.stars-layer { position: absolute; inset: 0; pointer-events: none; }
+.stars-layer { position: absolute; inset: 0; pointer-events: none; opacity: var(--star-opacity, 1); transition: opacity 7s linear; }
+@media (prefers-reduced-motion: reduce) { .stars-layer { transition: none; } }
