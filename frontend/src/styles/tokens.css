@@ -1,0 +1,7 @@
+:root { --touch-target:44px; --studio-width:380px; --journey-width:680px; --accent:#d5b482; --focus:#e1c4a0; --foreground:#e9dfcf; --page-gap:clamp(8px,1.8svh,22px); --page-inline:clamp(12px,3vw,32px); }
+* { box-sizing:border-box; }
+body { margin:0; background:#070a10; color:var(--foreground); font-family:system-ui,sans-serif; }
+button,select { font:inherit; font-size:12px; color:inherit; background:#10131c99; border:1px solid #ffffff25; border-radius:6px; padding:8px 12px; }
+button { cursor:pointer; }
+button[aria-pressed=true] { border-color:var(--focus); }
+:where(button,select,a,input,summary):focus-visible { outline:2px solid var(--focus); outline-offset:3px; }

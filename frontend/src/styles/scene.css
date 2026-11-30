@@ -1,0 +1,20 @@
+.stage { --glow:#92603d; --mid:#332a35; --dark:#0b111c; background:linear-gradient(180deg,var(--glow),var(--mid) 52%,var(--dark)); }
+.ocean { --glow:#315f78; --mid:#163445; --dark:#0a1a2a; color:#cbe3ec; }
+.space { --glow:#47346c; --mid:#1c193e; --dark:#0b0c1e; color:#e1d9f9; }
+.stage:before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(125deg,transparent 35%,#eac39a0b 50%,transparent 65%); pointer-events:none; }
+.particles,.living-art,.stars-layer { position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+.stage.classic,.stage.dusk,.stage.ocean,.stage.space { background:radial-gradient(ellipse at 50% 110%,var(--glow),var(--mid) 35%,var(--dark) 75%,#06090e); }
+/* Day & Night: region-specific contrast; preserve silent-mode visibility rules. */
+.stage.auto header { color:var(--appearance-header); }
+.stage.auto footer { color:var(--appearance-footer); }
+.stage.auto .city { color:var(--appearance-city); }
+.stage.auto .date { color:var(--appearance-date); opacity:1; }
+.stage.auto:not(.silent) :is(.city,footer) { opacity:1; }
+.stage.auto .journey { color:var(--appearance-journey); border-color:currentColor; }
+.stage.auto .journey :is(.journey-kicker,.journey-year,.journey-category) { color:var(--appearance-journey-accent); }
+.stage.auto .journey :is(.journey-source,.journey-license,.journey-attribution) { color:inherit; opacity:1; }
+.stage.auto .studio-toggle svg circle { fill:currentColor; }
+
+/* Star visibility is applied per star by the shader, not to the whole layer. */
+.stage.auto .stars-layer { opacity:1; }
+
