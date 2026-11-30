@@ -1,6 +1,7 @@
+import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
-  atmosphereStops, defaults, storageKeys, timing, designsEndpoint, dateLabel,
+  atmosphereStops, defaults, timing, designsEndpoint, dateLabel,
   artScenes,
   atmosphereScenes,
   cities,
@@ -114,30 +115,21 @@ function atmosphere(now: Date, zone: string): CSSProperties {
 }
 export default function App() {
   const q = new URLSearchParams(location.search);
-  const [zone, setZone] = useState(
-    validZone(q.get("zone") || "") ? q.get("zone")! : cities[0][1],
-  );
-  const [scene, setScene] = useState<string>(
-    scenes.find((x) => x === q.get("scene")) || defaults.scene,
-  );
-  const [face, setFace] = useState<string>(
-    faces.find((x) => x === q.get("face")) || defaults.face,
-  );
-  const [clockDesign, setClockDesign] = useState<ClockDesign>(() => {
-    let v = q.get("clock");
-    if (!v)
-      try {
-        v = localStorage.getItem(storageKeys.clock);
-      } catch {}
-    return isClockDesign(v) ? v : defaults.clock;
-  });
+  const [saved] = useState(readPreferences);
+  const [remember, setRemember] = useState(saved !== null);
+  const selectedZone = q.get("zone") ?? saved?.zone;
+  const [zone, setZone] = useState(typeof selectedZone === "string" && validZone(selectedZone) ? selectedZone : cities[0][1]);
+  const [scene, setScene] = useState<string>(scenes.find(x => x === (q.get("scene") ?? saved?.scene)) || defaults.scene);
+  const [face, setFace] = useState<string>(faces.find(x => x === (q.get("face") ?? saved?.face)) || defaults.face);
+  const selectedClock = q.get("clock") ?? saved?.clock ?? null;
+  const [clockDesign, setClockDesign] = useState<ClockDesign>(isClockDesign(selectedClock) ? selectedClock : defaults.clock);
   const wallpaper = q.get("mode") === "wallpaper";
   const [page, setPage] = useState<"clock" | "journey">(
     q.get("view") === "journey" ? "journey" : "clock",
   );
   const [studio, setStudio] = useState(false);
   const [stars, setStars] = useState(() =>
-    q.has("stars") ? q.get("stars") !== "0" : defaults.stars,
+    q.has("stars") ? q.get("stars") !== "0" : typeof saved?.stars === "boolean" ? saved.stars : defaults.stars,
   );
   const now = useTime();
   const [pulsePreview, setPulsePreview] = useState<PulsePreview>();
@@ -148,26 +140,11 @@ export default function App() {
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [pulseEnabled, setPulseEnabled] = useState(() =>
-    q.has("pulse")
-      ? q.get("pulse") === "1"
-      : (() => {
-          try {
-            return localStorage.getItem(storageKeys.pulse) === null ? defaults.pulse : localStorage.getItem(storageKeys.pulse) !== "0";
-          } catch {
-            return defaults.pulse;
-          }
-        })(),
+    q.has("pulse") ? q.get("pulse") === "1" : typeof saved?.pulse === "boolean" ? saved.pulse : defaults.pulse,
   );
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKeys.clock, clockDesign);
-    } catch {}
-  }, [clockDesign]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKeys.pulse, pulseEnabled ? "1" : "0");
-    } catch {}
-  }, [pulseEnabled]);
+    savePreferences(remember ? { zone, scene, face, clock: clockDesign, stars, pulse: pulseEnabled } : null);
+  }, [remember, zone, scene, face, clockDesign, stars, pulseEnabled]);
   useEffect(() => {
     let timer: number;
     const wake = () => {
@@ -514,6 +491,10 @@ export default function App() {
             </section>
             <section>
               <h3>Display &amp; Sharing</h3>
+              <label className="studio-check">
+                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember preferences
+              </label>
+              <p>Save your settings locally on this device until you turn this off or clear browser data.</p>
               <button onClick={openWallpaper}>Wallpaper Mode</button>
               <button onClick={() => share()}>Copy link</button>
               <button onClick={() => share(true)}>Save &amp; share</button>

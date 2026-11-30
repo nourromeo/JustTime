@@ -26,7 +26,7 @@ export const atmosphereStops = [
 ];
 
 export const defaults = { scene: "auto", face: "classic", clock: "classic", stars: true, pulse: true } as const;
-export const storageKeys = { clock: "justtime.clock", pulse: "justtime.pulse" } as const;
+export const storageKeys = { preferences: "justtime.preferences", clock: "justtime.clock", pulse: "justtime.pulse" } as const;
 export const timing = { secondMs: 1000, minuteMs: 60000, silentMs: 5000, weatherRefreshMs: 900000, weatherStaleMs: 3600000 } as const;
 export const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 export const journeyLimit = 10;
