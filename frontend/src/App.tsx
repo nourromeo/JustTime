@@ -388,19 +388,27 @@ export default function App() {
                 ))}
               </div>
               </StudioSection>
-            <StudioSection id="backgrounds" title="Backgrounds" summary={scene.charAt(0).toUpperCase() + scene.slice(1)} active={activeSection} onToggle={toggleSection}>
+            <StudioSection id="backgrounds" title="Backgrounds" summary={scene === "auto" ? "Day & Night" : scene.charAt(0).toUpperCase() + scene.slice(1)} active={activeSection} onToggle={toggleSection}>
+              <button className="day-night-option" aria-pressed={scene === "auto"} onClick={() => setScene("auto")}>
+                <span className="day-night-heading">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 3v2M3 12h2M5.6 5.6 7 7M12 7a5 5 0 0 0 0 10M16 3a8 8 0 1 0 5 13 8 8 0 0 1-5-13Z"/></svg>
+                  <span><strong>Day &amp; Night</strong><small>Changes with your city's local time.</small></span>
+                  {scene === "auto" && <span className="day-night-check" aria-hidden="true">✓</span>}
+                </span>
+                <span className="day-night-preview" />
+              </button>
               <div className="studio-background-tabs" role="group" aria-label="Background categories">
-                <button aria-pressed={backgroundTab === "atmospheres"} onClick={() => setBackgroundTab("atmospheres")}>Atmospheres</button>
+                <button aria-pressed={backgroundTab === "atmospheres"} onClick={() => setBackgroundTab("atmospheres")}>Artistic Themes</button>
                 <button aria-pressed={backgroundTab === "art"} onClick={() => setBackgroundTab("art")}>Living Art</button>
               </div>
               <div className="scene-grid">
-                {(backgroundTab === "atmospheres" ? atmosphereScenes : artScenes).map(s => (
+                {(backgroundTab === "atmospheres" ? atmosphereScenes.filter(s => s !== "auto") : artScenes).map(s => (
                   <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}>
                     <span className={"scene-preview preview-" + s} />
                     {s.charAt(0).toUpperCase() + s.slice(1)}
                   </button>
                 ))}
-                {backgroundTab === "art" && <button aria-pressed={!isArt} onClick={() => setScene("auto")}>Off</button>}
+                
               </div>
             </StudioSection>
             <StudioSection id="effects" title="Effects" summary={[stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>
