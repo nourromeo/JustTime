@@ -18,6 +18,8 @@ for (const viewport of viewports) {
     await expect(page.locator(".center > .clock")).toBeVisible();
     await expect(page.getByRole("region", { name: "On this day" })).toBeVisible();
     await expect(page.locator(".journey-event")).toBeVisible();
+    // Capture the settled design, not an intermediate reveal frame.
+    await expect(page.locator(".journey-event")).toHaveCSS("opacity", "1");
     const results = await page.evaluate(() => {
       const dial = document.querySelector<HTMLElement>(".center > .clock")!.getBoundingClientRect();
       const stage = document.querySelector<HTMLElement>(".stage")!.getBoundingClientRect();
@@ -27,6 +29,7 @@ for (const viewport of viewports) {
       return {
         overflow: width - window.innerWidth,
         clock: dial.width,
+        clockTop: dial.top,
         stageLeft: stage.left,
         imageRight: image?.right,
         textLeft: text?.left,
@@ -35,6 +38,7 @@ for (const viewport of viewports) {
     expect(results.overflow).toBeLessThanOrEqual(2);
     expect(results.stageLeft).toBeGreaterThanOrEqual(-1);
     expect(results.clock).toBeGreaterThan(110);
+    expect(results.clockTop).toBeGreaterThanOrEqual(-1);
     if (results.imageRight !== undefined && results.textLeft !== undefined) {
       expect(results.textLeft).toBeGreaterThanOrEqual(results.imageRight - 2);
     }
