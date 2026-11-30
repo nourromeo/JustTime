@@ -161,9 +161,9 @@ export default function App() {
       ? q.get("pulse") === "1"
       : (() => {
           try {
-            return localStorage.getItem("justtime.pulse") === "1";
+            return localStorage.getItem("justtime.pulse") !== "0";
           } catch {
-            return false;
+            return true;
           }
         })(),
   );
@@ -541,8 +541,8 @@ export default function App() {
               </label>
               <div className="studio-faces" aria-label="Preview Time Pulse">
                 <button onClick={() => testPulse("minute")}>1 min</button>
-                <button onClick={() => testPulse("quarter")}>15 min</button>
                 <button onClick={() => testPulse("hour")}>1 hour</button>
+                <button onClick={() => testPulse("midnight")}>Midnight</button>
               </div>
             </section>
             <section>

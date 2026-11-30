@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { ClockDesign } from "../clockDesigns";
-export type PulseKind = "minute" | "quarter" | "hour" | "midnight";
+export type PulseKind = "minute" | "hour" | "midnight";
 export type PulsePreview = { kind: PulseKind; id: number };
 export default function Clock({
   zone,
   face,
-  pulseEnabled = false,
+  pulseEnabled = true,
   design = "classic",
   now,
   preview,
@@ -32,16 +32,15 @@ export default function Clock({
     const run = (element: SVGCircleElement | null, frames: Keyframe[], duration: number) => {
       if (element) animations.current.push(element.animate(frames, { duration, easing: "linear" }));
     };
-    if (kind === "minute" || kind === "quarter") {
-      const quarter = kind === "quarter";
-      const strength = quarter ? 0.9 : 0.48;
-      const length = quarter ? 0.25 : 0.15;
+    if (kind === "minute") {
+      const strength = wave.opacity;
+      const length = wave.length;
       run(sweep.current, [
-        { opacity: 0, strokeDasharray: `${length} 1`, strokeDashoffset: 0 },
-        { opacity: strength, strokeDasharray: `${length} 1`, strokeDashoffset: -0.12, offset: 0.12 },
-        { opacity: strength, strokeDasharray: `${length} 1`, strokeDashoffset: -0.85, offset: 0.85 },
-        { opacity: 0, strokeDasharray: `${length} 1`, strokeDashoffset: -1 },
-      ], quarter ? 3000 : 2000);
+        { opacity: 0, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: 0 },
+        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -0.12, offset: 0.12 },
+        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -0.85, offset: 0.85 },
+        { opacity: 0, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -1 },
+      ], 2000);
       return;
     }
     const midnight = kind === "midnight";
@@ -67,7 +66,7 @@ export default function Clock({
     const last = previous.current;
     previous.current = { zone, minute: key };
     if (pulseEnabled && last?.zone === zone && key === last.minute + 1 && s <= 1) {
-      play(minute === 0 ? (hour === 0 ? "midnight" : "hour") : minute % 15 === 0 ? "quarter" : "minute");
+      play(minute === 0 ? (hour === 0 ? "midnight" : "hour") : "minute");
     }
   }, [zone, pulseEnabled, now]);
 
@@ -146,6 +145,16 @@ export default function Clock({
                 : gold
                   ? "#e7a74f"
                   : "#dcac78";
+  // Match the visible frame, keeping the hourly glow unchanged.
+  const wave = slim
+    ? { radius: 145, width: 3.2, opacity: 0.88, length: 0.16, glow: 3, color: "#FFD1E6", cap: "round" as const }
+    : aurora
+      ? { radius: 145, width: 4, opacity: 0.95, length: 0.20, glow: 7, color: "#D0F76A", cap: "round" as const }
+      : neon || blue
+        ? { radius: 145, width: 3.5, opacity: 0.95, length: 0.18, glow: 6, color: accent, cap: "butt" as const }
+        : gold || premium || glass
+          ? { radius: 145, width: 6, opacity: 0.92, length: 0.19, glow: 4, color: gold ? "#FFF0B8" : "#FFFFFF", cap: "round" as const }
+          : { radius: 145, width: 2.5, opacity: 0.85, length: 0.17, glow: 3, color: original || minimal ? ink : accent, cap: "round" as const };
   const roman = [
     "XII",
     "I",
@@ -190,7 +199,6 @@ export default function Clock({
       <g aria-hidden="true" pointerEvents="none" fill="none" stroke={accent}>
         <circle ref={halo} cx="160" cy="160" r="145" strokeWidth="18" opacity="0" style={{ filter: "blur(9px)" }} />
         <circle ref={ring} cx="160" cy="160" r="145" strokeWidth="4" opacity="0" style={{ filter: "drop-shadow(0 0 6px " + accent + ")" }} />
-        <circle ref={sweep} cx="160" cy="160" r="145" pathLength="1" transform="rotate(-90 160 160)" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.15 1" opacity="0" style={{ filter: "drop-shadow(0 0 5px " + accent + ")" }} />
       </g>
       <circle
         cx="160"
@@ -346,6 +354,11 @@ export default function Clock({
           </text>
         ) : null;
       })}
+      <circle ref={sweep} aria-hidden="true" pointerEvents="none" fill="none"
+        cx="160" cy="160" r={wave.radius} pathLength="1" transform="rotate(-90 160 160)"
+        stroke={wave.color} strokeWidth={wave.width} strokeLinecap={wave.cap}
+        strokeDasharray={`${wave.length} ${1 - wave.length}`} opacity="0"
+        style={{ filter: "drop-shadow(0 0 " + wave.glow + "px " + wave.color + ")" }} />
       <g ref={hands}>
         <line
           x1="160"
