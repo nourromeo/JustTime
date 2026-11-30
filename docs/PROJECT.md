@@ -12,7 +12,7 @@ A playful, non-commercial exploration of time as visual art. No digital clock on
 
 ## Architecture
 
-React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles; ASP.NET Core minimal API; PostgreSQL for shared designs. Open-Meteo is a future optional enhancement for actual weather and sunrise/sunset (not implemented). No account system initially. Use local time by default; automatic scenes use approximate clock-hour bands, not astronomical data.
+React + TypeScript + Vite; SVG dial; CSS atmosphere; Three.js particles and Living Art; ASP.NET Core minimal API; PostgreSQL for shared designs. No weather API or external image dependency is used. Automatic scenes calculate approximate sunrise and sunset locally for supported city coordinates, with clock-hour fallbacks for other IANA time zones. No account system initially.
 
 Journey content is prebuilt by `tools/Journey.ContentBuilder` and served from the frontend's static `public/history` folder. It has no runtime content API or AI dependency.
 

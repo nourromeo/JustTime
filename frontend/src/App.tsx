@@ -16,11 +16,8 @@ import Journey from "./components/Journey";
 import Clock from "./components/Clock";
 import { pulseOptions, type PulseKind, type PulsePreview } from "./pulseConfig";
 import Particles from "./components/Particles";
-import Weather from "./components/Weather";
-import { useLiveSky } from "./hooks/useLiveSky";
 import LivingArt from "./components/LivingArt";
 import { useTime } from "./hooks/useTime";
-const ignoreWeather = () => {};
 function atmosphere(now: Date, zone: string): CSSProperties {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -194,10 +191,8 @@ export default function App() {
       .catch(() => setStatus("Saved design unavailable."));
   }, []);
   const isArt = artScenes.some((s) => s === scene);
-  const live = useLiveSky(scene === "live", zone, now);
-  const theme = scene === "auto" || scene === "live" || isArt ? "auto" : scene;
-  const skyStyle =
-    scene === "live" ? live.style ?? atmosphere(now, zone) : scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
+  const theme = scene === "auto" || isArt ? "auto" : scene;
+  const skyStyle = scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
   const shareSettings = () => ({ scene, face, zone, clock: clockDesign, pulse: pulseEnabled ? "1" : "0", stars: stars ? "1" : "0" });
   async function share(persist = false) {
     try {
@@ -263,10 +258,7 @@ export default function App() {
       }
       style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
-      {isArt && <LivingArt scene={scene} />} {stars && <div className="live-stars" style={{ opacity: scene === "live" ? live.stars : 1 }}><Particles /></div>}
-      {scene === "auto" && <Weather zone={zone} onCondition={ignoreWeather} />}
-      {scene === "live" && live.weather && <Weather zone={zone} onCondition={ignoreWeather} liveWeather={live.weather} />}
-      {scene === "live" && !silent && !wallpaper && <a className="weather-credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather: Open-Meteo</a>}
+      {isArt && <LivingArt scene={scene} />} {stars && <div className="stars-layer" ><Particles /></div>}
       {wallpaper && <button type="button" className="wallpaper-exit" aria-label="Exit wallpaper mode" onClick={exitWallpaper}>×</button>}
       {!wallpaper && <header>
         <a href={location.pathname} className="brand">
@@ -408,7 +400,7 @@ export default function App() {
                     onClick={() => setScene(s)}
                   >
                     <span className={"scene-preview preview-" + s} />
-                    {s === "auto" ? "Artistic" : s === "live" ? "Live" : s}
+                    {s === "auto" ? "Artistic" : s}
                   </button>
                 ))}
               </div>

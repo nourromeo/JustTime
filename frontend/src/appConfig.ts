@@ -1,4 +1,4 @@
-export const atmosphereScenes = ["auto", "live", "dusk", "ocean", "dawn", "space", "mono"] as const;
+export const atmosphereScenes = ["auto", "dusk", "ocean", "dawn", "space", "mono"] as const;
 export const artScenes = ["silk", "aurora", "fluid"] as const;
 export const scenes = [...atmosphereScenes, ...artScenes] as const;
 export const faces = ["classic", "full", "minimal"] as const;
@@ -27,7 +27,7 @@ export const atmosphereStops = [
 
 export const defaults = { scene: "auto", face: "classic", clock: "classic", stars: true, pulse: true } as const;
 export const storageKeys = { preferences: "justtime.preferences", clock: "justtime.clock", pulse: "justtime.pulse" } as const;
-export const timing = { secondMs: 1000, minuteMs: 60000, silentMs: 5000, weatherRefreshMs: 900000, weatherStaleMs: 3600000 } as const;
+export const timing = { secondMs: 1000, minuteMs: 60000, silentMs: 5000 } as const;
 export const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 export const journeyLimit = 10;
 export const designsEndpoint = apiUrl + "/api/designs";
