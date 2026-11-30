@@ -28,7 +28,8 @@ export default function LivingArt({ scene }: { scene: string }) {
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    const compact = matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1 : 1.5));
     el.appendChild(renderer.domElement);
     const world = new THREE.Scene(),
       camera = new THREE.Camera();
@@ -57,24 +58,33 @@ export default function LivingArt({ scene }: { scene: string }) {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    const reduced = matchMedia(reducedMotionQuery).matches;
+    const motion = matchMedia(reducedMotionQuery);
     let frame = 0,
       last = 0;
     const start = performance.now();
     function draw(now: number) {
-      if (now - last > 32 || !last) {
+      if (now - last > (compact ? 50 : 32) || !last) {
         last = now;
-        uniforms.t.value = reduced ? 0 : (now - start) / 1000;
+        uniforms.t.value = motion.matches ? 0 : (now - start) / 1000;
         const color = getComputedStyle(el!).getPropertyValue("--glow").trim();
         if (color) uniforms.tint.value.setStyle(color);
         renderer.render(world, camera);
       }
-      frame = requestAnimationFrame(draw);
+      if (!motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
     }
-    frame = requestAnimationFrame(draw);
+    const configure = () => { cancelAnimationFrame(frame); last = 0; if (!document.hidden) draw(performance.now()); };
+    const refresh = () => { if (motion.matches && !document.hidden) configure(); };
+    const staticObserver = new ResizeObserver(refresh);
+    staticObserver.observe(el);
+    motion.addEventListener("change", configure);
+    document.addEventListener("visibilitychange", configure);
+    configure();
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
+      staticObserver.disconnect();
+      motion.removeEventListener("change", configure);
+      document.removeEventListener("visibilitychange", configure);
       geo.dispose();
       material.dispose();
       renderer.dispose();

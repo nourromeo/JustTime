@@ -20,7 +20,8 @@ export default function Particles({ visibility = 1 }: { visibility?: number }) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 150);
     const geometry = new THREE.BufferGeometry();
-    const count = 2300;
+    const compact = matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+    const count = compact ? 1400 : 2300;
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -181,7 +182,7 @@ export default function Particles({ visibility = 1 }: { visibility?: number }) {
     const resize = () => {
       camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
       camera.updateProjectionMatrix();
-      const ratio = Math.min(devicePixelRatio, 2);
+      const ratio = Math.min(devicePixelRatio, compact ? 1.25 : 2);
       renderer.setPixelRatio(ratio);
       material.uniforms.uPixelRatio.value = ratio;
       material.uniforms.uViewportWidth.value = Math.max(1, el.clientWidth);
@@ -253,23 +254,28 @@ export default function Particles({ visibility = 1 }: { visibility?: number }) {
       }
       renderer.render(scene, camera);
     };
+    let running = false;
     const configure = () => {
       previous = 0;
-      renderer.setAnimationLoop(motion.matches ? null : animate);
-      if (motion.matches) {
+      running = !motion.matches && !document.hidden && visibilityRef.current > 0.001;
+      renderer.setAnimationLoop(running ? animate : null);
+      if (!running) {
+        material.uniforms.uVisibility.value = visibilityRef.current;
         for (const m of meteors) {
           m.line.visible = m.head.visible = false;
         }
         renderer.render(scene, camera);
       }
     };
-    redraw.current = () => { if (motion.matches) { material.uniforms.uVisibility.value = visibilityRef.current; renderer.render(scene, camera); } };
+    redraw.current = () => { const shouldRun = !motion.matches && !document.hidden && visibilityRef.current > 0.001; if (shouldRun !== running) configure(); else if (!running && !document.hidden) { material.uniforms.uVisibility.value = visibilityRef.current; renderer.render(scene, camera); } };
     resize();
     configure();
     motion.addEventListener("change", configure);
+    document.addEventListener("visibilitychange", configure);
     return () => {
       redraw.current = null;
       motion.removeEventListener("change", configure);
+      document.removeEventListener("visibilitychange", configure);
       observer.disconnect();
       renderer.setAnimationLoop(null);
       geometry.dispose();
