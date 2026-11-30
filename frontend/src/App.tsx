@@ -1,3 +1,4 @@
+import { daylightAppearance, interfaceAppearance } from "./adaptiveAppearance";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -72,12 +73,14 @@ function atmosphere(now: Date, zone: string, classic = false): CSSProperties {
     return "rgb(" + channels.join(",") + ")";
   };
   const colors = from.c.map((color, index) => mix(color, to.c[index]));
+  const adaptation = classic ? 0 : daylightAppearance(colors);
   return {
+    "--appearance-daylight": adaptation,
     "--glow": colors[0],
     "--mid": colors[1],
     "--dark": colors[2],
     "--star-opacity": String(from.stars + (to.stars - from.stars) * progress),
-    color: mix(from.ink, to.ink),
+    color: classic ? mix(from.ink, to.ink) : interfaceAppearance(mix(from.ink, to.ink), adaptation),
   } as CSSProperties;
 }
 export default function App() {
@@ -313,6 +316,7 @@ export default function App() {
           design={clockDesign}
           pulseEnabled={pulseEnabled}
           now={now}
+          adaptation={scene === "auto" ? Number((skyStyle as Record<string, unknown> | undefined)?.["--appearance-daylight"] ?? 0) : 0}
         />
         <div className="date">
           {dateLabel(now, zone)}

@@ -1,3 +1,4 @@
+import { clockAppearance } from "../adaptiveAppearance";
 import { useEffect, useRef, useId } from "react";
 import type { ClockDesign } from "../clockDesigns";
 import { defaults, timing, reducedMotionQuery } from "../appConfig";
@@ -8,12 +9,14 @@ export default function Clock({
   pulseEnabled = defaults.pulse,
   design = defaults.clock,
   now,
+  adaptation = 0,
 }: {
   zone: string;
   face: string;
   pulseEnabled?: boolean;
   design?: ClockDesign;
   now?: Date;
+  adaptation?: number;
 }) {
   const gradientId = useId();
   const hands = useRef<SVGGElement>(null);
@@ -105,7 +108,7 @@ export default function Clock({
   const blue = design === "modern-glow";
   const minimal = design === "minimal";
   const original = design === "classic";
-  const ink = slim
+  const baseInk = slim
     ? "#F3AECF"
     : aurora
       ? "#F1FFAD"
@@ -126,7 +129,7 @@ export default function Clock({
                     : minimal
                       ? "#ffffff"
                       : "currentColor";
-  const accent = slim
+  const baseAccent = slim
     ? "#F3AECF"
     : aurora
       ? "#A3E635"
@@ -144,15 +147,18 @@ export default function Clock({
                   ? "#e7a74f"
                   : "#dcac78";
   // Match the visible frame, keeping the hourly glow unchanged.
-  const wave = slim
+  const baseWave = slim
     ? { radius: 145, width: 3.2, opacity: 0.88, length: 0.16, glow: 3, color: "#FFD1E6", cap: "round" as const }
     : aurora
       ? { radius: 145, width: 4, opacity: 0.95, length: 0.20, glow: 7, color: "#D0F76A", cap: "round" as const }
       : neon || blue
-        ? { radius: 145, width: 3.5, opacity: 0.95, length: 0.18, glow: 6, color: accent, cap: "butt" as const }
+        ? { radius: 145, width: 3.5, opacity: 0.95, length: 0.18, glow: 6, color: baseAccent, cap: "butt" as const }
         : gold || premium || glass
           ? { radius: 145, width: 6, opacity: 0.92, length: 0.19, glow: 4, color: gold ? "#FFF0B8" : "#FFFFFF", cap: "round" as const }
-          : { radius: 145, width: 2.5, opacity: 0.85, length: 0.17, glow: 3, color: original || minimal ? ink : accent, cap: "round" as const };
+          : { radius: 145, width: 2.5, opacity: 0.85, length: 0.17, glow: 3, color: original || minimal ? baseInk : baseAccent, cap: "round" as const };
+  const appearance = clockAppearance(design, adaptation, baseInk, baseAccent, baseWave.color);
+  const { ink, accent } = appearance;
+  const wave = { ...baseWave, color: appearance.wave, glow: baseWave.glow * appearance.glow };
   const period = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(now ?? new Date())) < 12 ? "AM" : "PM";
   const roman = [
     "XII",
@@ -178,26 +184,26 @@ export default function Clock({
     >
       <defs>
         <linearGradient id={gradientId + "-metal"} x2="1" y2="1">
-          <stop stopColor="#ffffff" />
-          <stop offset=".25" stopColor="#727b88" />
-          <stop offset=".55" stopColor="#f5f7fa" />
-          <stop offset="1" stopColor="#8b929e" />
+          <stop stopColor={appearance.adapt("#ffffff")} />
+          <stop offset=".25" stopColor={appearance.adapt("#727b88")} />
+          <stop offset=".55" stopColor={appearance.adapt("#f5f7fa")} />
+          <stop offset="1" stopColor={appearance.adapt("#8b929e")} />
         </linearGradient>
         <linearGradient id={gradientId + "-gold"} x2="1" y2="1">
-          <stop stopColor="#fff0b8" />
-          <stop offset=".45" stopColor="#a96b25" />
-          <stop offset=".7" stopColor="#ffe2a0" />
-          <stop offset="1" stopColor="#bd853c" />
+          <stop stopColor={appearance.adapt("#fff0b8")} />
+          <stop offset=".45" stopColor={appearance.adapt("#a96b25")} />
+          <stop offset=".7" stopColor={appearance.adapt("#ffe2a0")} />
+          <stop offset="1" stopColor={appearance.adapt("#bd853c")} />
         </linearGradient>
         <linearGradient id={gradientId + "-aurora"} x2="1" y2="1">
-          <stop stopColor="#A3E635" />
-          <stop offset=".5" stopColor="#D0F76A" />
-          <stop offset="1" stopColor="#F1FFAD" />
+          <stop stopColor={appearance.adapt("#A3E635")} />
+          <stop offset=".5" stopColor={appearance.adapt("#D0F76A")} />
+          <stop offset="1" stopColor={appearance.adapt("#F1FFAD")} />
         </linearGradient>
       </defs>
       <g aria-hidden="true" pointerEvents="none" fill="none" stroke={accent}>
-        <circle ref={halo} cx="160" cy="160" r="145" strokeWidth="18" opacity="0" style={{ filter: "blur(9px)" }} />
-        <circle ref={ring} cx="160" cy="160" r="145" strokeWidth="4" opacity="0" style={{ filter: "drop-shadow(0 0 6px " + accent + ")" }} />
+        <circle ref={halo} cx="160" cy="160" r="145" strokeWidth="18" opacity="0" style={{ filter: "blur(" + 9 * appearance.glow + "px)" }} />
+        <circle ref={ring} cx="160" cy="160" r="145" strokeWidth="4" opacity="0" style={{ filter: "drop-shadow(0 0 " + 6 * appearance.glow + "px " + accent + ")" }} />
       </g>
       <circle
         cx="160"
@@ -213,7 +219,7 @@ export default function Clock({
                 : ink
         }
         strokeDasharray={slim ? "96 17" : undefined}
-        strokeOpacity={original ? 0.15 : minimal ? 0.5 : 0.95}
+        strokeOpacity={original ? 0.15 + 0.55 * adaptation : minimal ? 0.5 : 0.95}
         strokeWidth={
           original || minimal
             ? 1
@@ -231,7 +237,7 @@ export default function Clock({
         style={{
           filter:
             neon || blue || aurora || glass
-              ? "drop-shadow(0 0 5px " + accent + ")"
+              ? "drop-shadow(0 0 " + 5 * appearance.glow + "px " + accent + ")"
               : undefined,
         }}
       />
@@ -393,7 +399,7 @@ export default function Clock({
         cx="160"
         cy="160"
         r={original ? 4 : 5}
-        fill={original ? "#e1c4a0" : accent}
+        fill={original ? appearance.adapt("#e1c4a0") : accent}
       />
     </svg>
   );
