@@ -1,7 +1,7 @@
 import { gradientSample } from "./adaptiveAppearance";
 import { atmosphere } from "./appearance/atmosphere";
 import { useAppPreferences } from "./hooks/useAppPreferences";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   defaults, timing, designsEndpoint, dateLabel, clockContrastSamples,
   artScenes,
@@ -15,8 +15,8 @@ import Studio from "./components/Studio";
 import { copyShareLink } from "./services/shareLink";
 import Journey from "./components/Journey";
 import Clock from "./components/Clock";
-import Particles from "./components/Particles";
-import LivingArt from "./components/LivingArt";
+const Particles = lazy(() => import("./components/Particles"));
+const LivingArt = lazy(() => import("./components/LivingArt"));
 import { useTime } from "./hooks/useTime";
 export default function App() {
   const q = new URLSearchParams(location.search);
@@ -156,7 +156,12 @@ export default function App() {
       }
       style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
-      {art !== "off" && <LivingArt scene={art} />} {stars && <div className="stars-layer" ><Particles visibility={scene === "auto" ? Number((skyStyle as Record<string, unknown> | undefined)?.["--star-opacity"] ?? 1) : 1} /></div>}
+      <Suspense fallback={null}>
+        {art !== "off" && <LivingArt scene={art} />}
+        {stars && <div className="stars-layer">
+          <Particles visibility={scene === "auto" ? Number((skyStyle as Record<string, unknown> | undefined)?.["--star-opacity"] ?? 1) : 1} />
+        </div>}
+      </Suspense>
       {wallpaper && <button type="button" className="wallpaper-exit" aria-label="Exit wallpaper mode" onClick={exitWallpaper}>×</button>}
       {!wallpaper && <Navigation page={page} studio={studio} studioToggleRef={studioToggleRef} onPage={next => { setPage(next); setStudio(false); }} onStudio={() => setStudio(!studio)} />}
       <section className="center">
