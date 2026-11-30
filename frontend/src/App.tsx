@@ -124,7 +124,7 @@ export default function App() {
   const [face, setFace] = useState<string>(faces.find(x => x === (q.get("face") ?? saved?.face)) || defaults.face);
   const selectedClock = q.get("clock") ?? saved?.clock ?? null;
   const [clockDesign, setClockDesign] = useState<ClockDesign>(isClockDesign(selectedClock) ? selectedClock : defaults.clock);
-  const wallpaper = q.get("mode") === "wallpaper";
+  const [wallpaper, setWallpaper] = useState(q.get("mode") === "wallpaper");
   const [page, setPage] = useState<"clock" | "journey">(
     q.get("view") === "journey" ? "journey" : "clock",
   );
@@ -221,9 +221,13 @@ export default function App() {
     }
   }
   function exitWallpaper() {
+    setWallpaper(false);
+    setSilent(false);
     const url = new URL(location.href);
-    url.searchParams.delete("mode");
-    location.replace(url.href);
+    if (url.searchParams.has("mode")) {
+      url.searchParams.delete("mode");
+      history.replaceState(history.state, "", url.href);
+    }
   }
   useEffect(() => {
     if (!wallpaper) return;
@@ -234,11 +238,9 @@ export default function App() {
     return () => window.removeEventListener("keydown", exit);
   }, [wallpaper]);
   function openWallpaper() {
-    const url = new URL(location.href);
-    url.search = "";
-    for (const [k, v] of Object.entries({ mode: "wallpaper", ...shareSettings() }))
-      url.searchParams.set(k, v);
-    window.open(url.href, "_blank", "noopener,noreferrer");
+    setStudio(false);
+    setSilent(false);
+    setWallpaper(true);
   }
   useEffect(() => {
     if (!studio) return;
@@ -248,67 +250,21 @@ export default function App() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [studio]);
-  if (wallpaper)
-    return (
-      <main
-        className={"stage " + theme + (silent ? " silent" : "")}
-        style={{ ...skyStyle, padding: 0 }}
-      >
-        {isArt && <LivingArt scene={scene} />}
-        {stars && <Particles />}
-        {scene === "auto" && (
-          <Weather zone={zone} onCondition={ignoreWeather} />
-        )}
-        <button
-          type="button"
-          className="wallpaper-exit"
-          aria-label="Exit wallpaper mode"
-          onClick={exitWallpaper}
-          style={{
-            position: "absolute",
-            top: 16,
-            left: 16,
-            zIndex: 2,
-            background: "transparent",
-            border: 0,
-            color: "inherit",
-            fontSize: 26,
-            fontWeight: 300,
-            lineHeight: 1,
-            padding: 8,
-          }}
-        >
-          ×
-        </button>
-        <section className="center">
-          <Clock
-            zone={zone}
-            face={face}
-            design={clockDesign}
-            pulseEnabled={pulseEnabled}
-          preview={pulsePreview}
-            now={now}
-          />
-          <div className="date">
-            {dateLabel(now, zone)}
-          </div>
-        </section>
-      </main>
-    );
 
   return (
     <main
       className={
         "stage " +
         theme +
-        (page === "journey" ? " journey-stage" : "") +
+        (wallpaper ? " wallpaper-stage" : page === "journey" ? " journey-stage" : "") +
         (silent && !studio ? " silent" : "")
       }
-      style={skyStyle}
+      style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
       {isArt && <LivingArt scene={scene} />} {stars && <Particles />}
       {scene === "auto" && <Weather zone={zone} onCondition={ignoreWeather} />}
-      <header>
+      {wallpaper && <button type="button" className="wallpaper-exit" aria-label="Exit wallpaper mode" onClick={exitWallpaper}>×</button>}
+      {!wallpaper && <header>
         <a href={location.pathname} className="brand">
           JUSTTIME
         </a>
@@ -352,12 +308,12 @@ export default function App() {
             </svg>
           </button>
         </nav>
-      </header>
+      </header>}
       <section className="center">
-        <div className="city">
+        {!wallpaper && <div className="city">
           {cities.find((c) => c[1] === zone && c[0] !== "Local time")?.[0] ||
             zone.replaceAll("_", " ").split("/").pop()}
-        </div>
+        </div>}
         <Clock
           zone={zone}
           face={face}
@@ -370,10 +326,10 @@ export default function App() {
           {dateLabel(now, zone)}
         </div>
       </section>
-      {page === "journey" && (
+      {!wallpaper && page === "journey" && (
         <Journey now={now} zone={zone} silent={silent && !studio} />
       )}
-      {studio && (
+      {!wallpaper && studio && (
         <>
           <button
             className="studio-backdrop"
@@ -503,7 +459,7 @@ export default function App() {
           </aside>
         </>
       )}
-      <footer>THE ART OF TIME</footer>
+      {!wallpaper && <footer>THE ART OF TIME</footer>}
     </main>
   );
 }
