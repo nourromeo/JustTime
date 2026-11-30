@@ -1,4 +1,4 @@
-export const atmosphereScenes = ["auto", "dusk", "ocean", "dawn", "space", "mono"] as const;
+export const atmosphereScenes = ["auto", "live", "dusk", "ocean", "dawn", "space", "mono"] as const;
 export const artScenes = ["silk", "aurora", "fluid"] as const;
 export const scenes = [...atmosphereScenes, ...artScenes] as const;
 export const faces = ["classic", "full", "minimal"] as const;

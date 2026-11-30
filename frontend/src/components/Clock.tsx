@@ -156,6 +156,7 @@ export default function Clock({
         : gold || premium || glass
           ? { radius: 145, width: 6, opacity: 0.92, length: 0.19, glow: 4, color: gold ? "#FFF0B8" : "#FFFFFF", cap: "round" as const }
           : { radius: 145, width: 2.5, opacity: 0.85, length: 0.17, glow: 3, color: original || minimal ? ink : accent, cap: "round" as const };
+  const period = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(now ?? new Date())) < 12 ? "AM" : "PM";
   const roman = [
     "XII",
     "I",
@@ -175,7 +176,7 @@ export default function Clock({
       className="clock"
       viewBox="0 0 320 320"
       role="img"
-      aria-label="Analog clock"
+      aria-label={"Analog clock, " + period}
       style={{ overflow: "visible" }}
     >
       <defs>
@@ -355,6 +356,9 @@ export default function Clock({
           </text>
         ) : null;
       })}
+      <text x="160" y={160 + 118 * 0.7} textAnchor="middle" dominantBaseline="central" fill={ink}
+        fontFamily={design === "roman" ? "Cinzel, Trajan Pro, Times New Roman, serif" : blue || neon || minimal || skeuo ? "system-ui" : "Georgia"}
+        fontWeight={design === "roman" ? 700 : 400} fontSize={neon ? 10 : 11} letterSpacing="1.5">{period}</text>
       <circle ref={sweep} aria-hidden="true" pointerEvents="none" fill="none"
         cx="160" cy="160" r={wave.radius} pathLength="1" transform="rotate(-90 160 160)"
         stroke={wave.color} strokeWidth={wave.width} strokeLinecap={wave.cap}

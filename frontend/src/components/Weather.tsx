@@ -16,13 +16,16 @@ function classify(c: number): Kind {
 export default function Weather({
   zone,
   onCondition,
+  liveWeather,
 }: {
   zone: string;
+  liveWeather?: { code: number; cloud: number; wind: number; direction: number; precipitation: number };
   onCondition: (clear: boolean) => void;
 }) {
   const [kind, setKind] = useState<Kind | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (liveWeather) { setKind(classify(liveWeather.code)); return; }
     setKind(null);
     const loc = solarLocations[zone];
     if (!loc) return;
@@ -61,7 +64,7 @@ export default function Weather({
       controller.abort();
       clearInterval(timer);
     };
-  }, [zone]);
+  }, [zone, liveWeather]);
   useEffect(() => {
     onCondition(kind === null || kind === "clear");
   }, [kind, onCondition]);
@@ -76,7 +79,7 @@ export default function Weather({
       last = 0;
     const snow = kind === "snow";
     const reduced = matchMedia(reducedMotionQuery).matches;
-    const drops = Array.from({ length: snow ? 95 : 140 }, () => ({
+    const drops = Array.from({ length: Math.round((snow ? 95 : 140) * (liveWeather ? Math.max(.25, Math.min(2, liveWeather.precipitation / 2)) : 1)) }, () => ({
       x: Math.random(),
       y: Math.random(),
       v: 0.5 + Math.random(),
@@ -97,7 +100,7 @@ export default function Weather({
       for (const p of drops) {
         if (!reduced) {
           p.y = (p.y + dt * p.v * (snow ? 0.035 : 0.65)) % 1;
-          p.x = (p.x + dt * (snow ? 0.008 : -0.025) + 1) % 1;
+          p.x = (p.x + dt * (liveWeather ? -Math.sin(liveWeather.direction * Math.PI / 180) * Math.min(.12, liveWeather.wind / 500) : snow ? 0.008 : -0.025) + 1) % 1;
         }
         const x = p.x * w,
           y = p.y * h;
@@ -127,10 +130,10 @@ export default function Weather({
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, [kind]);
+  }, [kind, liveWeather]);
   if (!kind) return null;
   return (
-    <div className={"weather-layer weather-" + kind} aria-hidden="true">
+    <div className={"weather-layer weather-" + kind + (liveWeather ? " live-weather" : "")} style={liveWeather ? { opacity: kind === "cloud" ? liveWeather.cloud / 100 : 1, animationDuration: `${Math.max(20, 180 - liveWeather.wind * 2)}s` } : undefined} aria-hidden="true">
       {(kind === "rain" || kind === "snow") && <canvas ref={canvas} />}
     </div>
   );
