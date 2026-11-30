@@ -977,3 +977,6 @@ footer {
 .stage.auto .journey :is(.journey-kicker,.journey-year,.journey-category) { color:var(--appearance-journey-accent); }
 .stage.auto .journey :is(.journey-source,.journey-license,.journey-attribution) { color:inherit; opacity:1; }
 .stage.auto .studio-toggle svg circle { fill:currentColor; }
+
+/* Star visibility is applied per star by the shader, not to the whole layer. */
+.stage.auto .stars-layer { opacity:1; }

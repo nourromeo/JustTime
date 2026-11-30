@@ -2,7 +2,11 @@ import { reducedMotionQuery } from "../appConfig";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-export default function Particles() {
+export default function Particles({ visibility = 1 }: { visibility?: number }) {
+  const visibilityRef = useRef(visibility);
+  visibilityRef.current = visibility;
+  const redraw = useRef<(() => void) | null>(null);
+  useEffect(() => { redraw.current?.(); }, [visibility]);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
@@ -16,7 +20,7 @@ export default function Particles() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 150);
     const geometry = new THREE.BufferGeometry();
-    const count = 1800;
+    const count = 2300;
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -30,12 +34,12 @@ export default function Particles() {
       const tier = Math.random();
       const variation = Math.random();
       sizes[i] = tier < 0.78
-        ? 0.55 + variation * 0.5
+        ? 0.7 + variation * 0.55
         : tier < 0.97
-          ? 1.05 + variation * 0.75
-          : 1.9 + variation * 0.7;
+          ? 1.25 + variation * 0.8
+          : 2.1 + variation * 0.8;
       phases[i] = Math.random() * 6.283;
-      brightness[i] = tier < 0.78 ? 0.28 + Math.random() * 0.42 : tier < 0.97 ? 0.58 + Math.random() * 0.3 : 0.85 + Math.random() * 0.15;
+      brightness[i] = tier < 0.78 ? 0.38 + Math.random() * 0.42 : tier < 0.97 ? 0.58 + Math.random() * 0.3 : 0.85 + Math.random() * 0.15;
       // Only a minority scintillate; independent amplitudes and frequencies.
       twinkle[i * 2] = Math.random() < 0.24 ? 0.04 + Math.random() * 0.08 : 0;
       twinkle[i * 2 + 1] = 0.35 + Math.random() * 0.85;
@@ -54,13 +58,14 @@ export default function Particles() {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
+        uVisibility: { value: visibilityRef.current },
         uPixelRatio: { value: 1 },
         uViewportWidth: { value: 1 },
       },
       vertexShader: `
         attribute float aSize; attribute float aPhase; attribute float aBrightness;
         attribute vec2 aTwinkle;
-        uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
+        uniform float uVisibility; uniform float uTime; uniform float uPixelRatio; uniform float uViewportWidth;
         varying float vLight; varying float vPhase; varying float vGlow;
         void main() {
           vec4 p = modelViewMatrix * vec4(position, 1.0);
@@ -75,6 +80,8 @@ export default function Particles() {
           // Allow room for the soft edge around the visible stellar core.
           gl_PointSize = aSize * (2.4 + vGlow * 0.3) * uPixelRatio;
           vLight = aBrightness * (1.0 - aTwinkle.x * (0.5 + 0.5 * sin(uTime * aTwinkle.y + aPhase)));
+          float threshold = mix(0.65, 0.0, smoothstep(0.35, 1.0, aBrightness));
+          vLight *= smoothstep(threshold, min(1.0, threshold + 0.35), uVisibility);
           vPhase = aPhase;
         }`,
       fragmentShader: `
@@ -206,7 +213,10 @@ export default function Particles() {
       previous = ms;
       if (!motion.matches) elapsed += dt;
       material.uniforms.uTime.value = elapsed;
-      if (!motion.matches && elapsed >= nextMeteor) {
+      const visibility = visibilityRef.current;
+      material.uniforms.uVisibility.value = visibility;
+      if (visibility < 0.85) nextMeteor = elapsed + 8;
+      if (visibility >= 0.85 && !motion.matches && elapsed >= nextMeteor) {
         spawn(meteors[0], elapsed);
         if (Math.random() < 0.12)
           spawn(meteors[1], elapsed + random(0.25, 0.9));
@@ -217,7 +227,7 @@ export default function Particles() {
       for (const m of meteors) {
         const age = elapsed - m.start;
         m.line.visible = m.head.visible =
-          !motion.matches && age >= 0 && age < m.duration;
+          visibility >= 0.85 && !motion.matches && age >= 0 && age < m.duration;
         if (!m.line.visible) continue;
         for (let i = 0; i < 24; i++) {
           const t = Math.max(0, age - (i / 23) * m.tail);
@@ -253,10 +263,12 @@ export default function Particles() {
         renderer.render(scene, camera);
       }
     };
+    redraw.current = () => { if (motion.matches) { material.uniforms.uVisibility.value = visibilityRef.current; renderer.render(scene, camera); } };
     resize();
     configure();
     motion.addEventListener("change", configure);
     return () => {
+      redraw.current = null;
       motion.removeEventListener("change", configure);
       observer.disconnect();
       renderer.setAnimationLoop(null);

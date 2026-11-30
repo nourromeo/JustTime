@@ -1,3 +1,4 @@
+import { solarElevation, enhancedStars, atmosphereHour } from "./solarAppearance";
 import { daylightAppearance, interfaceAppearance, gradientSample, contrastColor } from "./adaptiveAppearance";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -24,8 +25,15 @@ function atmosphere(now: Date, zone: string, classic = false): CSSProperties {
   const part = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
   let hour = part("hour") + part("minute") / 60 + part("second") / 3600;
   const location = solarLocations[zone];
+  let visibility = 1;
+  if (!classic) {
+    const elevation = location ? solarElevation(now, location[0], location[1]) : 45 * Math.sin((hour - 6) * Math.PI / 12);
+    const morning = location ? solarElevation(new Date(now.getTime()+60000), location[0], location[1]) >= elevation : hour < 12;
+    visibility = enhancedStars(elevation);
+    hour = atmosphereHour(elevation, morning);
+  }
 
-  if (location) {
+  if (classic && location) {
     const dateParts = new Intl.DateTimeFormat("en-CA", {
       timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
     }).formatToParts(now);
@@ -87,7 +95,7 @@ function atmosphere(now: Date, zone: string, classic = false): CSSProperties {
     "--glow": colors[0],
     "--mid": colors[1],
     "--dark": colors[2],
-    "--star-opacity": String(from.stars + (to.stars - from.stars) * progress),
+    "--star-opacity": String(classic ? 1 : visibility),
     color: classic ? mix(from.ink, to.ink) : interfaceAppearance("#E9E5F3", [colors[1]]),
   } as CSSProperties;
 }
@@ -265,7 +273,7 @@ export default function App() {
       }
       style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
-      {art !== "off" && <LivingArt scene={art} />} {stars && <div className="stars-layer" ><Particles /></div>}
+      {art !== "off" && <LivingArt scene={art} />} {stars && <div className="stars-layer" ><Particles visibility={scene === "auto" ? Number((skyStyle as Record<string, unknown> | undefined)?.["--star-opacity"] ?? 1) : 1} /></div>}
       {wallpaper && <button type="button" className="wallpaper-exit" aria-label="Exit wallpaper mode" onClick={exitWallpaper}>×</button>}
       {!wallpaper && <header>
         <a href={location.pathname} className="brand">
