@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useId } from "react";
 import type { ClockDesign } from "../clockDesigns";
 import { defaults, timing, reducedMotionQuery } from "../appConfig";
 import { pulseDuration, type PulseKind } from "../pulseConfig";
@@ -15,6 +15,7 @@ export default function Clock({
   design?: ClockDesign;
   now?: Date;
 }) {
+  const gradientId = useId();
   const hands = useRef<SVGGElement>(null);
   const sweep = useRef<SVGCircleElement>(null);
   const ring = useRef<SVGCircleElement>(null);
@@ -176,19 +177,19 @@ export default function Clock({
       style={{ overflow: "visible" }}
     >
       <defs>
-        <linearGradient id="clock-metal" x2="1" y2="1">
+        <linearGradient id={gradientId + "-metal"} x2="1" y2="1">
           <stop stopColor="#ffffff" />
           <stop offset=".25" stopColor="#727b88" />
           <stop offset=".55" stopColor="#f5f7fa" />
           <stop offset="1" stopColor="#8b929e" />
         </linearGradient>
-        <linearGradient id="clock-gold" x2="1" y2="1">
+        <linearGradient id={gradientId + "-gold"} x2="1" y2="1">
           <stop stopColor="#fff0b8" />
           <stop offset=".45" stopColor="#a96b25" />
           <stop offset=".7" stopColor="#ffe2a0" />
           <stop offset="1" stopColor="#bd853c" />
         </linearGradient>
-        <linearGradient id="clock-aurora" x2="1" y2="1">
+        <linearGradient id={gradientId + "-aurora"} x2="1" y2="1">
           <stop stopColor="#A3E635" />
           <stop offset=".5" stopColor="#D0F76A" />
           <stop offset="1" stopColor="#F1FFAD" />
@@ -204,11 +205,11 @@ export default function Clock({
         r="145"
         stroke={
           premium || glass
-            ? "url(#clock-metal)"
+            ? "url(#" + gradientId + "-metal)"
             : design === "roman" || design === "elegant"
-              ? "url(#clock-gold)"
+              ? "url(#" + gradientId + "-gold)"
               : aurora
-                ? "url(#clock-aurora)"
+                ? "url(#" + gradientId + "-aurora)"
                 : ink
         }
         strokeDasharray={slim ? "96 17" : undefined}

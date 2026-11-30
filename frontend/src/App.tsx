@@ -1,4 +1,3 @@
-import StudioSection from "./components/StudioSection";
 import { readPreferences, savePreferences } from "./preferences";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -101,12 +100,12 @@ export default function App() {
   const [studio, setStudio] = useState(false);
   const studioToggleRef = useRef<HTMLButtonElement>(null);
   const studioCloseRef = useRef<HTMLButtonElement>(null);
-  const [activeSection, setActiveSection] = useState("clock");
-  const toggleSection = (id: string) => setActiveSection(current => current === id ? "" : id);
+  const [studioTab, setStudioTab] = useState<"clock" | "scene" | "settings">("clock");
   const [stars, setStars] = useState(() =>
     q.has("stars") ? q.get("stars") !== "0" : typeof saved?.stars === "boolean" ? saved.stars : defaults.stars,
   );
   const now = useTime();
+  const [previewTime] = useState(() => new Date());
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [pulseEnabled, setPulseEnabled] = useState(() =>
@@ -343,8 +342,51 @@ export default function App() {
                 ×
               </button>
             </div>
-            <StudioSection id="time" title="Time & Location" summary={cities.find(([name, z]) => z === zone && name !== "Local time")?.[0] ?? zone} active={activeSection} onToggle={toggleSection}>
-              <label>
+            <div className="studio-tabs" role="group" aria-label="Studio categories">
+              {(["clock", "scene", "settings"] as const).map(tab => (
+                <button key={tab} aria-pressed={studioTab === tab} onClick={() => setStudioTab(tab)}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    {tab === "clock" ? <><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></> : tab === "scene" ? <><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 17 6-5 4 4 4-6 4 5"/></> : <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#171a27"/><circle cx="16" cy="12" r="2" fill="#171a27"/><circle cx="10" cy="18" r="2" fill="#171a27"/></>}
+                  </svg>
+                  {tab}
+                </button>
+              ))}
+            </div>
+            <div className="studio-panel" key={studioTab}>
+              {studioTab === "clock" && <>
+                <h3>Clock face</h3>
+                <div className="studio-clock-grid">
+                  {clockDesigns.map(([id, name]) => <button key={id} aria-pressed={clockDesign === id} onClick={() => setClockDesign(id)}>
+                    <Clock zone={zone} face={face} design={id} pulseEnabled={false} now={previewTime} />
+                    <span>{name}</span>
+                  </button>)}
+                </div>
+                <div className="effect-divider"/>
+                <h3>Numbers</h3>
+                <div className="studio-faces">{faces.map(f => <button key={f} aria-pressed={face === f} onClick={() => setFace(f)}>{f}</button>)}</div>
+                <label className="studio-check"><input type="checkbox" checked={pulseEnabled} onChange={e => setPulseEnabled(e.target.checked)}/> Time Pulse</label>
+              </>}
+              {studioTab === "scene" && <>
+                <h3>Background</h3>
+                <div className="studio-subheading"><span>Dynamic</span><small>Changes with time</small></div>
+                <div className="scene-grid dynamic-grid">
+                  {atmosphereScenes.filter(s => s === "auto" || s === "classic").map(s => <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}><span className={"scene-preview preview-" + s}>{scene === s && <span className="preview-check">✓</span>}</span>{s === "auto" ? "Day & Night" : "Classic"}</button>)}
+                </div>
+                <div className="studio-subheading"><span>Static</span><small>Fixed colors</small></div>
+                <div className="scene-grid static-grid">
+                  {atmosphereScenes.filter(s => s !== "auto" && s !== "classic").map(s => <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}><span className={"scene-preview preview-" + s}>{scene === s && <span className="preview-check">✓</span>}</span>{s}</button>)}
+                </div>
+                <div className="effect-divider"/>
+                <h3>Living Art</h3>
+                <p className="studio-preference-note">Animated layers over your background</p>
+                <div className="scene-grid effect-art-grid">
+                  {(["off", ...artScenes]).map(s => <button key={s} aria-pressed={art === s} onClick={() => setArt(s)}><span className={"scene-preview preview-" + s}>{s === "off" ? "⊘" : ""}</span>{s}</button>)}
+                </div>
+                <label className="studio-check"><input type="checkbox" checked={stars} onChange={e => setStars(e.target.checked)}/> Moving Stars</label>
+              </>}
+              {studioTab === "settings" && <>
+                <h3>Time &amp; Location</h3>
+                <label>
                 City
                 <select value={zone} onChange={(e) => setZone(e.target.value)}>
                   {cities
@@ -363,90 +405,16 @@ export default function App() {
                   )}
                 </select>
               </label>
-            </StudioSection>
-            <StudioSection id="clock" title="Clock Design" summary={clockDesigns.find(([id]) => id === clockDesign)?.[1] ?? clockDesign} active={activeSection} onToggle={toggleSection}>
-              <div className="studio-faces">
-                {clockDesigns.map(([id, name]) => (
-                  <button
-                    key={id}
-                    aria-pressed={clockDesign === id}
-                    onClick={() => setClockDesign(id)}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <label>Numbers</label>
-              <div className="studio-faces">
-                {faces.map((f) => (
-                  <button
-                    key={f}
-                    aria-pressed={face === f}
-                    onClick={() => setFace(f)}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              </StudioSection>
-            <StudioSection id="backgrounds" title="Backgrounds" summary={scene === "auto" ? "Day & Night" : scene.charAt(0).toUpperCase() + scene.slice(1)} active={activeSection} onToggle={toggleSection}>
-              <button className="day-night-option" aria-pressed={scene === "auto"} onClick={() => setScene("auto")}>
-                <span className="day-night-heading">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 3v2M3 12h2M5.6 5.6 7 7M12 7a5 5 0 0 0 0 10M16 3a8 8 0 1 0 5 13 8 8 0 0 1-5-13Z"/></svg>
-                  <span><strong>Day &amp; Night</strong><small>Changes with your city's local time.</small></span>
-                  {scene === "auto" && <span className="day-night-check" aria-hidden="true">✓</span>}
-                </span>
-                <span className="day-night-preview" />
-              </button>
-              <label>Artistic Themes</label>
-              <div className="scene-grid">
-                {atmosphereScenes.filter(s => s !== "auto").map(s => (
-                  <button key={s} aria-pressed={scene === s} onClick={() => setScene(s)}>
-                    <span className={"scene-preview preview-" + s} />
-                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                  </button>
-                ))}
-                
-              </div>
-            </StudioSection>
-            <StudioSection id="effects" title="Effects" summary={[art !== "off" ? art.charAt(0).toUpperCase() + art.slice(1) : "", stars ? "Stars" : "", pulseEnabled ? "Time Pulse" : ""].filter(Boolean).join(" · ") || "Off"} active={activeSection} onToggle={toggleSection}>
-              <label>Living Art</label>
-              <div className="scene-grid effect-art-grid">
-                {(["off", ...artScenes]).map(s => (
-                  <button key={s} aria-pressed={art === s} onClick={() => setArt(s)}>
-                    <span className={"scene-preview preview-" + s} />
-                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                  </button>
-                ))}
-              </div>
-              <div className="effect-divider" />
-              <label className="studio-check">
-                <input
-                  type="checkbox"
-                  checked={stars}
-                  onChange={(e) => setStars(e.target.checked)}
-                />{" "}
-                Moving stars
-              </label>
-              <label className="studio-check">
-                <input
-                  type="checkbox"
-                  checked={pulseEnabled}
-                  onChange={(e) => setPulseEnabled(e.target.checked)}
-                />{" "}
-                Time Pulse
-              </label>
-            </StudioSection>
-            <StudioSection id="display" title="Display & Sharing" summary={remember ? "Preferences saved" : "Wallpaper · Sharing"} active={activeSection} onToggle={toggleSection}>
-              <label className="studio-check">
-                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember preferences
-              </label>
-              <p className="studio-preference-note">Saved on this device until disabled or browser data is cleared.</p>
-              <button onClick={openWallpaper}>Wallpaper Mode</button>
+                <div className="effect-divider"/>
+                <label className="studio-check"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}/> Remember preferences</label>
+                <p className="studio-preference-note">Saved on this device until disabled or browser data is cleared.</p>
+              </>}
+            </div>
+            <div className="studio-actions">
+              <button onClick={openWallpaper}>Wallpaper</button>
               <button onClick={() => share()}>Copy link</button>
-              
               <div role="status">{status}</div>
-            </StudioSection>
+            </div>
           </aside>
         </>
       )}
