@@ -5,10 +5,22 @@ export function useTime() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    let timer: number;
+    const tick = () => {
+      const current = new Date();
+      setNow(current);
+      timer = window.setTimeout(tick, 1000 - current.getMilliseconds());
+    };
+    const resync = () => {
+      window.clearTimeout(timer);
+      tick();
+    };
     tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
+    document.addEventListener("visibilitychange", resync);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resync);
+    };
   }, []);
 
   return now;

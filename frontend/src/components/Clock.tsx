@@ -65,7 +65,7 @@ export default function Clock({
           group.children[i].setAttribute("opacity", String(opacity));
         }
       }
-      const s = Number(p.second) + (reduced ? 0 : d.getMilliseconds() / 1000),
+      const s = Number(p.second),
         m = Number(p.minute) + s / 60,
         h = (Number(p.hour) % 12) + m / 60;
       [h * 30, m * 6, s * 6].forEach((a, i) =>
