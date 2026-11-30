@@ -18,7 +18,7 @@ export function readPreferences(): Partial<Preferences> | null {
     if (atmosphereScenes.some(scene => scene === value.scene)) result.scene = value.scene as string;
     if (artScenes.some(art => art === value.art) || value.art === "off") result.art = value.art as string;
     if (faces.some(face => face === value.face)) result.face = value.face as string;
-    if (isClockDesign(value.clock)) result.clock = value.clock;
+    if (typeof value.clock === "string" && isClockDesign(value.clock)) result.clock = value.clock;
     if (typeof value.stars === "boolean") result.stars = value.stars;
     if (typeof value.pulse === "boolean") result.pulse = value.pulse;
     return Object.keys(result).length ? result : null;
