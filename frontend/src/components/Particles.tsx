@@ -1,3 +1,4 @@
+import { reducedMotionQuery } from "../appConfig";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
@@ -5,7 +6,7 @@ export default function Particles() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = matchMedia(reducedMotionQuery);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });

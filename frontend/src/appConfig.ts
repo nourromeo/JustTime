@@ -13,3 +13,24 @@ export const solarLocations: Record<string, [number, number]> = {
 };
 export const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5080";
 export function validZone(zone: string) { try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; } }
+
+export const atmosphereStops = [
+  { h: 0, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 4, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 7, c: ["#e8b18b", "#986d88", "#393b61", "#fff1db"] },
+  { h: 11, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
+  { h: 16, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
+  { h: 19, c: ["#92603d", "#332a35", "#0b111c", "#e9dfcf"] },
+  { h: 23, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+  { h: 24, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
+];
+
+export const defaults = { scene: "auto", face: "classic", clock: "classic", stars: true, pulse: true } as const;
+export const storageKeys = { clock: "justtime.clock", pulse: "justtime.pulse" } as const;
+export const timing = { secondMs: 1000, minuteMs: 60000, silentMs: 5000, weatherRefreshMs: 900000, weatherStaleMs: 3600000 } as const;
+export const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+export const journeyLimit = 10;
+export const designsEndpoint = apiUrl + "/api/designs";
+export const dateLabel = (now: Date, zone: string) => now.toLocaleDateString("en-GB", {
+  timeZone: zone, weekday: "long", day: "numeric", month: "long",
+});

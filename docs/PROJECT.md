@@ -23,3 +23,5 @@ Shared runtime configuration—scenes, faces, city/IANA-zone presets, solar-loca
 ## Acceptance
 
 Responsive layout, accurate time zone conversion including DST, smooth hands, reduced-motion support, working scene and dial selection, share links, no required external services for basic clock. Validate persistence and builds before release.
+
+Runtime defaults, storage keys, shared timing, date formatting, and location coordinates are maintained in `appConfig.ts`. Pulse types, preview labels and durations share `pulseConfig.ts`. Component-specific geometry and shader coefficients remain local. The optional API has a separate validation contract; synchronizing it across runtimes requires a shared schema and build verification.

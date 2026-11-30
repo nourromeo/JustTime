@@ -1,11 +1,5 @@
+import { reducedMotionQuery, solarLocations, timing } from "../appConfig";
 import { useEffect, useRef, useState } from "react";
-const locations: Record<string, [number, number]> = {
-  "Europe/Stockholm": [59.3293, 18.0686],
-  "Asia/Tokyo": [35.6762, 139.6503],
-  "Asia/Riyadh": [21.3891, 39.8579],
-  "America/New_York": [40.7128, -74.006],
-  "Europe/London": [51.5072, -0.1276],
-};
 type Kind = "clear" | "cloud" | "rain" | "snow" | "fog";
 const cache = new Map<string, { kind: Kind; time: number }>();
 function classify(c: number): Kind {
@@ -30,13 +24,13 @@ export default function Weather({
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     setKind(null);
-    const loc = locations[zone];
+    const loc = solarLocations[zone];
     if (!loc) return;
     let active = true;
     const controller = new AbortController();
     async function refresh() {
       const old = cache.get(zone);
-      if (old && Date.now() - old.time < 900000) {
+      if (old && Date.now() - old.time < timing.weatherRefreshMs) {
         if (active) setKind(old.kind);
         return;
       }
@@ -57,11 +51,11 @@ export default function Weather({
         if (active) setKind(k);
       } catch {
         if (active)
-          setKind(old && Date.now() - old.time < 3600000 ? old.kind : null);
+          setKind(old && Date.now() - old.time < timing.weatherStaleMs ? old.kind : null);
       }
     }
     refresh();
-    const timer = setInterval(refresh, 900000);
+    const timer = setInterval(refresh, timing.weatherRefreshMs);
     return () => {
       active = false;
       controller.abort();
@@ -81,7 +75,7 @@ export default function Weather({
       frame = 0,
       last = 0;
     const snow = kind === "snow";
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = matchMedia(reducedMotionQuery).matches;
     const drops = Array.from({ length: snow ? 95 : 140 }, () => ({
       x: Math.random(),
       y: Math.random(),

@@ -1,3 +1,4 @@
+import { timing } from "../appConfig";
 import { useEffect, useState } from "react";
 
 /** The one live clock source for app experiences. */
@@ -9,7 +10,7 @@ export function useTime() {
     const tick = () => {
       const current = new Date();
       setNow(current);
-      timer = window.setTimeout(tick, 1000 - current.getMilliseconds());
+      timer = window.setTimeout(tick, timing.secondMs - current.getMilliseconds());
     };
     const resync = () => {
       window.clearTimeout(timer);

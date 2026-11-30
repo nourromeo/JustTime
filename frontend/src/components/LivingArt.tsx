@@ -1,3 +1,4 @@
+import { reducedMotionQuery } from "../appConfig";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 const fragment = `
@@ -56,7 +57,7 @@ export default function LivingArt({ scene }: { scene: string }) {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = matchMedia(reducedMotionQuery).matches;
     let frame = 0,
       last = 0;
     const start = performance.now();

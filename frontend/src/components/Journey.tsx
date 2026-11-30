@@ -1,3 +1,4 @@
+import { timing, journeyLimit } from "../appConfig";
 import { useEffect, useState } from "react";
 type Article = {
   title?: string;
@@ -67,7 +68,7 @@ export default function Journey({
             typeof (e.title || e.text) === "string" &&
             (e.title || e.text)!.length > 0,
         );
-        const events = list.slice(0, 10);
+        const events = list.slice(0, journeyLimit);
         if (!events.length) throw Error();
         if (controller.signal.aborted) return;
         cache.set(key, events);
@@ -84,16 +85,16 @@ export default function Journey({
   useEffect(() => {
     if (count < 2) return;
     let timer: number;
-    let lastMinute = Math.floor(Date.now() / 60000);
+    let lastMinute = Math.floor(Date.now() / timing.minuteMs);
     const sync = () => {
-      const currentMinute = Math.floor(Date.now() / 60000);
+      const currentMinute = Math.floor(Date.now() / timing.minuteMs);
       const elapsed = currentMinute - lastMinute;
       lastMinute = currentMinute;
       if (elapsed > 0) setIndex((i) => (i + elapsed) % count);
       window.clearTimeout(timer);
-      timer = window.setTimeout(sync, 60000 - (Date.now() % 60000));
+      timer = window.setTimeout(sync, timing.minuteMs - (Date.now() % timing.minuteMs));
     };
-    timer = window.setTimeout(sync, 60000 - (Date.now() % 60000));
+    timer = window.setTimeout(sync, timing.minuteMs - (Date.now() % timing.minuteMs));
     document.addEventListener("visibilitychange", sync);
     return () => {
       window.clearTimeout(timer);

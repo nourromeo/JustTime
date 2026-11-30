@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
-  apiUrl as api,
+  atmosphereStops, defaults, storageKeys, timing, designsEndpoint, dateLabel,
   artScenes,
   atmosphereScenes,
   cities,
@@ -11,22 +11,13 @@ import {
 } from "./appConfig";
 import { clockDesigns, isClockDesign, type ClockDesign } from "./clockDesigns";
 import Journey from "./components/Journey";
-import Clock, { type PulseKind, type PulsePreview } from "./components/Clock";
+import Clock from "./components/Clock";
+import { pulseOptions, type PulseKind, type PulsePreview } from "./pulseConfig";
 import Particles from "./components/Particles";
 import Weather from "./components/Weather";
 import LivingArt from "./components/LivingArt";
 import { useTime } from "./hooks/useTime";
 const ignoreWeather = () => {};
-const atmosphereStops = [
-  { h: 0, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 4, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 7, c: ["#e8b18b", "#986d88", "#393b61", "#fff1db"] },
-  { h: 11, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
-  { h: 16, c: ["#315f78", "#163445", "#0a1a2a", "#cbe3ec"] },
-  { h: 19, c: ["#92603d", "#332a35", "#0b111c", "#e9dfcf"] },
-  { h: 23, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-  { h: 24, c: ["#47346c", "#1c193e", "#0b0c1e", "#e1d9f9"] },
-];
 function atmosphere(now: Date, zone: string): CSSProperties {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -127,18 +118,18 @@ export default function App() {
     validZone(q.get("zone") || "") ? q.get("zone")! : cities[0][1],
   );
   const [scene, setScene] = useState<string>(
-    scenes.find((x) => x === q.get("scene")) || "auto",
+    scenes.find((x) => x === q.get("scene")) || defaults.scene,
   );
   const [face, setFace] = useState<string>(
-    faces.find((x) => x === q.get("face")) || "classic",
+    faces.find((x) => x === q.get("face")) || defaults.face,
   );
   const [clockDesign, setClockDesign] = useState<ClockDesign>(() => {
     let v = q.get("clock");
     if (!v)
       try {
-        v = localStorage.getItem("justtime.clock");
+        v = localStorage.getItem(storageKeys.clock);
       } catch {}
-    return isClockDesign(v) ? v : "classic";
+    return isClockDesign(v) ? v : defaults.clock;
   });
   const wallpaper = q.get("mode") === "wallpaper";
   const [page, setPage] = useState<"clock" | "journey">(
@@ -146,7 +137,7 @@ export default function App() {
   );
   const [studio, setStudio] = useState(false);
   const [stars, setStars] = useState(() =>
-    q.has("stars") ? q.get("stars") !== "0" : true,
+    q.has("stars") ? q.get("stars") !== "0" : defaults.stars,
   );
   const now = useTime();
   const [pulsePreview, setPulsePreview] = useState<PulsePreview>();
@@ -161,20 +152,20 @@ export default function App() {
       ? q.get("pulse") === "1"
       : (() => {
           try {
-            return localStorage.getItem("justtime.pulse") !== "0";
+            return localStorage.getItem(storageKeys.pulse) === null ? defaults.pulse : localStorage.getItem(storageKeys.pulse) !== "0";
           } catch {
-            return true;
+            return defaults.pulse;
           }
         })(),
   );
   useEffect(() => {
     try {
-      localStorage.setItem("justtime.clock", clockDesign);
+      localStorage.setItem(storageKeys.clock, clockDesign);
     } catch {}
   }, [clockDesign]);
   useEffect(() => {
     try {
-      localStorage.setItem("justtime.pulse", pulseEnabled ? "1" : "0");
+      localStorage.setItem(storageKeys.pulse, pulseEnabled ? "1" : "0");
     } catch {}
   }, [pulseEnabled]);
   useEffect(() => {
@@ -190,7 +181,7 @@ export default function App() {
           )
         )
           setSilent(true);
-      }, 5000);
+      }, timing.silentMs);
     };
     const events = [
       "pointermove",
@@ -209,7 +200,7 @@ export default function App() {
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("design");
     if (!id) return;
-    fetch(api + "/api/designs/" + encodeURIComponent(id))
+    fetch(designsEndpoint + "/" + encodeURIComponent(id))
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -225,12 +216,13 @@ export default function App() {
   const theme = scene === "auto" || isArt ? "auto" : scene;
   const skyStyle =
     scene === "auto" || isArt ? atmosphere(now, zone) : undefined;
+  const shareSettings = () => ({ scene, face, zone, clock: clockDesign, pulse: pulseEnabled ? "1" : "0", stars: stars ? "1" : "0" });
   async function share(persist = false) {
     try {
       const url = new URL(location.href);
       url.search = "";
       if (persist) {
-        const r = await fetch(api + "/api/designs", {
+        const r = await fetch(designsEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ scene, face, zone }),
@@ -239,14 +231,7 @@ export default function App() {
         url.searchParams.set("design", (await r.json()).id);
         url.searchParams.set("clock", clockDesign);
       } else {
-        for (const [k, v] of Object.entries({
-          scene,
-          face,
-          zone,
-          clock: clockDesign,
-          pulse: pulseEnabled ? "1" : "0",
-          stars: stars ? "1" : "0",
-        }))
+        for (const [k, v] of Object.entries(shareSettings()))
           url.searchParams.set(k, v);
       }
       await navigator.clipboard.writeText(url.href);
@@ -271,15 +256,7 @@ export default function App() {
   function openWallpaper() {
     const url = new URL(location.href);
     url.search = "";
-    for (const [k, v] of Object.entries({
-      mode: "wallpaper",
-      scene,
-      face,
-      zone,
-      clock: clockDesign,
-      pulse: pulseEnabled ? "1" : "0",
-      stars: stars ? "1" : "0",
-    }))
+    for (const [k, v] of Object.entries({ mode: "wallpaper", ...shareSettings() }))
       url.searchParams.set(k, v);
     window.open(url.href, "_blank", "noopener,noreferrer");
   }
@@ -333,12 +310,7 @@ export default function App() {
             now={now}
           />
           <div className="date">
-            {now.toLocaleDateString("en-GB", {
-              timeZone: zone,
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
+            {dateLabel(now, zone)}
           </div>
         </section>
       </main>
@@ -415,12 +387,7 @@ export default function App() {
           now={now}
         />
         <div className="date">
-          {now.toLocaleDateString("en-GB", {
-            timeZone: zone,
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}
+          {dateLabel(now, zone)}
         </div>
       </section>
       {page === "journey" && (
@@ -540,9 +507,9 @@ export default function App() {
                 Time Pulse
               </label>
               <div className="studio-faces" aria-label="Preview Time Pulse">
-                <button onClick={() => testPulse("minute")}>1 min</button>
-                <button onClick={() => testPulse("hour")}>1 hour</button>
-                <button onClick={() => testPulse("midnight")}>Midnight</button>
+                {pulseOptions.map(({ kind, label }) => (
+                  <button key={kind} onClick={() => testPulse(kind)}>{label}</button>
+                ))}
               </div>
             </section>
             <section>

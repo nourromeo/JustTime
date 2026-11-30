@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import type { ClockDesign } from "../clockDesigns";
-export type PulseKind = "minute" | "hour" | "midnight";
-export type PulsePreview = { kind: PulseKind; id: number };
+import { defaults, timing, reducedMotionQuery } from "../appConfig";
+import { pulseDuration, type PulseKind, type PulsePreview } from "../pulseConfig";
 export default function Clock({
   zone,
   face,
-  pulseEnabled = true,
-  design = "classic",
+  pulseEnabled = defaults.pulse,
+  design = defaults.clock,
   now,
   preview,
 }: {
@@ -28,7 +28,7 @@ export default function Clock({
   function play(kind: PulseKind) {
     animations.current.forEach((animation) => animation.cancel());
     animations.current = [];
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
+    if (matchMedia(reducedMotionQuery).matches || document.hidden) return;
     const run = (element: SVGCircleElement | null, frames: Keyframe[], duration: number) => {
       if (element) animations.current.push(element.animate(frames, { duration, easing: "linear" }));
     };
@@ -41,15 +41,15 @@ export default function Clock({
         { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: 0, offset: length },
         { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -(1 - length), offset: 1 - length },
         { opacity: 0, strokeDasharray: "0 1", strokeDashoffset: -1 },
-      ], 3500);
+      ], pulseDuration(kind));
       return;
     }
     const midnight = kind === "midnight";
     const frames: Keyframe[] = midnight
       ? [{ opacity: 0 }, { opacity: 0.9, offset: 0.16 }, { opacity: 0, offset: 0.45 }, { opacity: 0.95, offset: 0.62 }, { opacity: 0 }]
       : [{ opacity: 0 }, { opacity: 0.95, offset: 0.2 }, { opacity: 0.95, offset: 0.4 }, { opacity: 0 }];
-    run(ring.current, frames, midnight ? 6000 : 5000);
-    run(halo.current, frames.map(frame => ({ ...frame, opacity: Number(frame.opacity) * 0.25 })), midnight ? 6000 : 5000);
+    run(ring.current, frames, pulseDuration(kind));
+    run(halo.current, frames.map(frame => ({ ...frame, opacity: Number(frame.opacity) * 0.25 })), pulseDuration(kind));
   }
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export default function Clock({
     [h * 30, m * 6, s * 6].forEach((angle, i) =>
       hands.current?.children[i]?.setAttribute("transform", "rotate(" + angle + " 160 160)"),
     );
-    const key = Math.floor(d.getTime() / 60000);
+    const key = Math.floor(d.getTime() / timing.minuteMs);
     const last = previous.current;
     previous.current = { zone, minute: key };
     if (pulseEnabled && last?.zone === zone && key === last.minute + 1 && s <= 1) {
@@ -83,7 +83,7 @@ export default function Clock({
   }, [pulseEnabled]);
 
   useEffect(() => {
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = matchMedia(reducedMotionQuery);
     const stop = () => {
       if (motion.matches || document.hidden) animations.current.forEach(animation => animation.cancel());
     };
