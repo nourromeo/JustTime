@@ -905,7 +905,6 @@ footer {
 .studio-section-content:not([hidden]) { gap: 6px; padding-top: 7px; padding-bottom: 4px; }
 .studio-drawer .studio-check { min-height: 26px; }
 .studio-drawer .studio-pulse-preview { gap: 5px; }
-.studio-drawer .studio-pulse-preview button { font-size: 10px; padding: 4px 3px; min-height: 26px; }
 .studio-preference-note { margin: 0 0 4px; font-size: 10px; line-height: 1.45; color: #b5afbe; }
 .studio-drawer .studio-heading { position: sticky; top: -16px; z-index: 1; background: #171a27; padding-block: 5px; }
 

@@ -1,21 +1,19 @@
 import { useEffect, useRef } from "react";
 import type { ClockDesign } from "../clockDesigns";
 import { defaults, timing, reducedMotionQuery } from "../appConfig";
-import { pulseDuration, type PulseKind, type PulsePreview } from "../pulseConfig";
+import { pulseDuration, type PulseKind } from "../pulseConfig";
 export default function Clock({
   zone,
   face,
   pulseEnabled = defaults.pulse,
   design = defaults.clock,
   now,
-  preview,
 }: {
   zone: string;
   face: string;
   pulseEnabled?: boolean;
   design?: ClockDesign;
   now?: Date;
-  preview?: PulsePreview;
 }) {
   const hands = useRef<SVGGElement>(null);
   const sweep = useRef<SVGCircleElement>(null);
@@ -23,7 +21,6 @@ export default function Clock({
   const halo = useRef<SVGCircleElement>(null);
   const previous = useRef<{ zone: string; minute: number } | null>(null);
   const animations = useRef<Animation[]>([]);
-  const lastPreview = useRef<number | undefined>(undefined);
 
   function play(kind: PulseKind) {
     animations.current.forEach((animation) => animation.cancel());
@@ -70,13 +67,6 @@ export default function Clock({
       play(minute === 0 ? (hour === 0 ? "midnight" : "hour") : "minute");
     }
   }, [zone, pulseEnabled, now]);
-
-  useEffect(() => {
-    if (preview && preview.id !== lastPreview.current) {
-      lastPreview.current = preview.id;
-      play(preview.kind);
-    }
-  }, [preview]);
 
   useEffect(() => {
     if (!pulseEnabled) animations.current.forEach(animation => animation.cancel());

@@ -14,7 +14,6 @@ import {
 import { clockDesigns, isClockDesign, type ClockDesign } from "./clockDesigns";
 import Journey from "./components/Journey";
 import Clock from "./components/Clock";
-import { pulseOptions, type PulseKind, type PulsePreview } from "./pulseConfig";
 import Particles from "./components/Particles";
 import LivingArt from "./components/LivingArt";
 import { useTime } from "./hooks/useTime";
@@ -133,11 +132,6 @@ export default function App() {
     q.has("stars") ? q.get("stars") !== "0" : typeof saved?.stars === "boolean" ? saved.stars : defaults.stars,
   );
   const now = useTime();
-  const [pulsePreview, setPulsePreview] = useState<PulsePreview>();
-  const testPulse = (kind: PulseKind) => {
-    setStudio(false);
-    setPulsePreview(previous => ({ kind, id: (previous?.id ?? 0) + 1 }));
-  };
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [pulseEnabled, setPulseEnabled] = useState(() =>
@@ -315,7 +309,6 @@ export default function App() {
           face={face}
           design={clockDesign}
           pulseEnabled={pulseEnabled}
-          preview={pulsePreview}
           now={now}
         />
         <div className="date">
@@ -436,11 +429,6 @@ export default function App() {
                 />{" "}
                 Time Pulse
               </label>
-              <div className="studio-faces studio-pulse-preview" aria-label="Preview Time Pulse">
-                {pulseOptions.map(({ kind, label }) => (
-                  <button key={kind} onClick={() => testPulse(kind)}>{label}</button>
-                ))}
-              </div>
             </StudioSection>
             <StudioSection id="display" title="Display & Sharing" summary={remember ? "Preferences saved" : "Wallpaper · Sharing"} active={activeSection} onToggle={toggleSection}>
               <label className="studio-check">
