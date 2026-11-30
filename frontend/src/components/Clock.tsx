@@ -35,12 +35,13 @@ export default function Clock({
     if (kind === "minute") {
       const strength = wave.opacity;
       const length = wave.length;
+      // Grow from twelve, travel without wrapping, then shrink into twelve.
       run(sweep.current, [
-        { opacity: 0, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: 0 },
-        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -0.12, offset: 0.12 },
-        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -0.85, offset: 0.85 },
-        { opacity: 0, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -1 },
-      ], 2000);
+        { opacity: 0, strokeDasharray: "0 1", strokeDashoffset: 0 },
+        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: 0, offset: length },
+        { opacity: strength, strokeDasharray: `${length} ${1 - length}`, strokeDashoffset: -(1 - length), offset: 1 - length },
+        { opacity: 0, strokeDasharray: "0 1", strokeDashoffset: -1 },
+      ], 3500);
       return;
     }
     const midnight = kind === "midnight";
