@@ -8,6 +8,7 @@ import {
   atmosphereScenes,
   cities,
   faces,
+  validZone,
 } from "./appConfig";
 import Navigation from "./components/Navigation";
 import Studio from "./components/Studio";
