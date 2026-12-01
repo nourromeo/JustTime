@@ -156,6 +156,7 @@ export default function App() {
       }
       style={wallpaper ? { ...skyStyle, padding: 0 } : skyStyle}
     >
+      <h1 className="visually-hidden">JustTime — Live Online Analog Clock</h1>
       <Suspense fallback={null}>
         {art !== "off" && <LivingArt scene={art} />}
         {stars && <div className="stars-layer">
