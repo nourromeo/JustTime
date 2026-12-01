@@ -1,8 +1,20 @@
 import { reducedMotionQuery } from "../appConfig";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+// Deterministic, lightweight fallback for browsers without a usable WebGL context.
+const fallbackStars = Array.from({ length: 280 }, (_, i) => {
+  const sample = (n: number) => {
+    const value = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  return { x: sample(i * 3) * 100, y: sample(i * 3 + 1) * 100,
+    size: 0.65 + sample(i * 3 + 2) ** 3 * 1.8,
+    opacity: 0.35 + sample(i * 3 + 3) * 0.6 };
+});
+
 export default function Particles({ visibility = 1 }: { visibility?: number }) {
+  const [fallback, setFallback] = useState(false);
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
   const redraw = useRef<(() => void) | null>(null);
@@ -15,8 +27,13 @@ export default function Particles({ visibility = 1 }: { visibility?: number }) {
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     } catch {
+      setFallback(true);
       return;
     }
+    const onContextLost = () => setFallback(true);
+    const onContextRestored = () => setFallback(false);
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 150);
     const geometry = new THREE.BufferGeometry();
@@ -286,9 +303,20 @@ export default function Particles({ visibility = 1 }: { visibility?: number }) {
         m.headGeometry.dispose();
         m.headMaterial.dispose();
       }
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, []);
-  return <div className="particles" ref={host} aria-hidden="true" />;
+  return <div className="particles" aria-hidden="true">
+    <div ref={host} style={{ position: "absolute", inset: 0, visibility: fallback ? "hidden" : "visible" }} />
+    {fallback && <div style={{ position: "absolute", inset: 0, opacity: Math.max(0, Math.min(1, visibility)) }}>
+      {fallbackStars.map((star, i) => <span key={i} style={{
+        position: "absolute", left: star.x + "%", top: star.y + "%",
+        width: star.size, height: star.size, borderRadius: "50%",
+        background: i % 5 === 0 ? "#ffe4c2" : "#dce9ff", opacity: star.opacity,
+      }} />)}
+    </div>}
+  </div>;
 }
