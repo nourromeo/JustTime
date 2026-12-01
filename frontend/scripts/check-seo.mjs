@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = name => readFileSync(new URL('../dist/' + name, import.meta.url), 'utf8');
 const html = read('index.html');
+assert.match(html, /<h1\b[^>]*>JustTime — Live Online Analog Clock<\/h1>/);
+assert.equal((html.match(/<h1\b/g) || []).length, 1);
 for (const token of ['<title>', 'name="description"', 'rel="canonical"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) assert.ok(html.includes(token), 'Missing SEO field: ' + token);
 assert.ok(html.includes('https://justtime.se/'));
 const structured = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
