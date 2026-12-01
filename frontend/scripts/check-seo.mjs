@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = name => readFileSync(new URL('../dist/' + name, import.meta.url), 'utf8');
+const html = read('index.html');
+for (const token of ['<title>', 'name="description"', 'rel="canonical"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) assert.ok(html.includes(token), 'Missing SEO field: ' + token);
+assert.ok(html.includes('https://justtime.se/'));
+const structured = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+assert.ok(structured);
+assert.ok(JSON.parse(structured[1])['@graph'].some(item => item['@type'] === 'WebApplication'));
+assert.ok(read('robots.txt').includes('Sitemap: https://justtime.se/sitemap.xml'));
+assert.ok(read('sitemap.xml').includes('<loc>https://justtime.se/</loc>'));
+console.log('SEO build checks passed');
